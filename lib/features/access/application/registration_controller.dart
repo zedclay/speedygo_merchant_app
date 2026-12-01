@@ -61,6 +61,8 @@ class RegistrationState {
     this.branchCommuneIdDraft,
     this.branchWilayaLabelDraft,
     this.branchCommuneLabelDraft,
+    this.verticalIdDraft,
+    this.verticalNameDraft,
     this.locationConfirmed = false,
     this.membership,
     this.localEvidence = const {},
@@ -86,6 +88,11 @@ class RegistrationState {
   final int? branchCommuneIdDraft;
   final String? branchWilayaLabelDraft;
   final String? branchCommuneLabelDraft;
+
+  /// Commerce vertical selected during establishment (M03) — persisted via
+  /// PUT …/classification after branch create/update, before verification.
+  final String? verticalIdDraft;
+  final String? verticalNameDraft;
 
   /// True only after explicit map confirmation or hydrate from saved branch coords.
   final bool locationConfirmed;
@@ -150,6 +157,8 @@ class RegistrationState {
     int? branchCommuneIdDraft,
     String? branchWilayaLabelDraft,
     String? branchCommuneLabelDraft,
+    String? verticalIdDraft,
+    String? verticalNameDraft,
     bool? locationConfirmed,
     MerchantMembership? membership,
     Map<String, LocalEvidenceDraft>? localEvidence,
@@ -165,6 +174,7 @@ class RegistrationState {
     bool clearMembership = false,
     bool clearAdminLocation = false,
     bool clearCommune = false,
+    bool clearVertical = false,
   }) {
     return RegistrationState(
       step: step ?? this.step,
@@ -187,6 +197,12 @@ class RegistrationState {
       branchCommuneLabelDraft: clearAdminLocation || clearCommune
           ? null
           : (branchCommuneLabelDraft ?? this.branchCommuneLabelDraft),
+      verticalIdDraft: clearVertical
+          ? null
+          : (verticalIdDraft ?? this.verticalIdDraft),
+      verticalNameDraft: clearVertical
+          ? null
+          : (verticalNameDraft ?? this.verticalNameDraft),
       locationConfirmed: locationConfirmed ?? this.locationConfirmed,
       membership: clearMembership ? null : (membership ?? this.membership),
       localEvidence: localEvidence ?? this.localEvidence,
@@ -592,6 +608,14 @@ class RegistrationController extends Notifier<RegistrationState> {
     );
   }
 
+  void selectCommerceVertical({required String id, required String name}) {
+    state = state.copyWith(
+      verticalIdDraft: id,
+      verticalNameDraft: name,
+      clearError: true,
+    );
+  }
+
   Future<void> saveEstablishmentAndContinue() async {
     if (state.busy) return;
     final m = state.membership;
@@ -613,6 +637,11 @@ class RegistrationController extends Notifier<RegistrationState> {
       state = state.copyWith(
         errorMessage: AppStrings.adminLocationPairRequired,
       );
+      return;
+    }
+    final verticalId = state.verticalIdDraft?.trim();
+    if (verticalId == null || verticalId.isEmpty) {
+      state = state.copyWith(errorMessage: AppStrings.regCategoryRequired);
       return;
     }
     final lat = double.parse(state.branchLatDraft.trim());
@@ -652,6 +681,22 @@ class RegistrationController extends Notifier<RegistrationState> {
         (x) => x.merchantId == m.merchantId,
         orElse: () => me.memberships.isNotEmpty ? me.memberships.first : m,
       );
+      final branchId = refreshed.branches.isNotEmpty
+          ? refreshed.branches.first.id
+          : (m.branches.isNotEmpty ? m.branches.first.id : null);
+      if (branchId == null || branchId.isEmpty) {
+        state = state.copyWith(
+          busy: false,
+          errorMessage: AppStrings.regBranchIncomplete,
+        );
+        return;
+      }
+      await _api.putBranchClassification(
+        merchantId: refreshed.merchantId,
+        branchId: branchId,
+        verticalId: verticalId,
+      );
+      if (!_ok(gen, accountId)) return;
       state = state.copyWith(
         membership: refreshed,
         step: RegistrationStep.review,

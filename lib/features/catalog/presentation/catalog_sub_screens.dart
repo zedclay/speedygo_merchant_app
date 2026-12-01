@@ -228,40 +228,39 @@ class ProductFiltersScreen extends ConsumerStatefulWidget {
       _ProductFiltersScreenState();
 }
 
+// M06: Removed the duplicate search field that was in this filter screen.
+// The catalog screen's main search field is the single source of truth.
+// This screen manages category/status/quality filters only; the existing
+// searchQuery from the catalog state is preserved unchanged on Apply.
 class _ProductFiltersScreenState extends ConsumerState<ProductFiltersScreen> {
-  final _query = TextEditingController();
   String? _categoryId;
   ProductStockFilter _stock = ProductStockFilter.all;
   bool _missingImage = false;
   bool _seeded = false;
-
-  @override
-  void dispose() {
-    _query.dispose();
-    super.dispose();
-  }
+  // Preserve the catalog's current search query so Apply does not clear it.
+  String _preservedQuery = '';
 
   void _seed(CatalogState state) {
     if (_seeded) return;
     _seeded = true;
-    _query.text = state.searchQuery;
+    _preservedQuery = state.searchQuery;
     _categoryId = state.selectedCategoryId;
     _stock = state.stockFilter;
     _missingImage = state.missingImageOnly;
   }
 
   ProductFilter get _filter => (
-    query: _query.text,
+    query: _preservedQuery,
     categoryId: _categoryId,
     stock: _stock,
     missingImage: _missingImage,
   );
 
   void _reset() => setState(() {
-    _query.clear();
     _categoryId = null;
     _stock = ProductStockFilter.all;
     _missingImage = false;
+    // Note: _preservedQuery is NOT reset here; only filters are reset.
   });
 
   @override
@@ -305,12 +304,7 @@ class _ProductFiltersScreenState extends ConsumerState<ProductFiltersScreen> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
                 children: [
-                  CatalogSearchField(
-                    key: const Key('filters-query'),
-                    controller: _query,
-                    hint: AppStrings.catalogSearchHint,
-                    onChanged: (_) => setState(() {}),
-                  ),
+                  // M06: search field removed — use the catalog search bar instead.
                   section(AppStrings.catalogFiltersCategories, [
                     for (final c in state.categories)
                       CatalogPillChip(

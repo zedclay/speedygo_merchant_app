@@ -114,6 +114,8 @@ class MerchantOrderItem {
     required this.unitPriceMinor,
     required this.lineTotalMinor,
     required this.options,
+    // C10: kitchen note snapshotted at order creation.
+    this.noteSnapshot,
   });
 
   final String id;
@@ -123,9 +125,12 @@ class MerchantOrderItem {
   final String unitPriceMinor;
   final String lineTotalMinor;
   final List<MerchantOrderItemOption> options;
+  /// C10: Kitchen/item note entered by customer. Null = no note.
+  final String? noteSnapshot;
 
   factory MerchantOrderItem.fromJson(Map<String, dynamic> json) {
     final optionsRaw = json['options'];
+    final rawNote = json['noteSnapshot']?.toString().trim();
     return MerchantOrderItem(
       id: json['id']?.toString() ?? '',
       productId: json['productId']?.toString(),
@@ -143,6 +148,7 @@ class MerchantOrderItem {
                 )
                 .toList()
           : const [],
+      noteSnapshot: rawNote == null || rawNote.isEmpty ? null : rawNote,
     );
   }
 }

@@ -195,7 +195,9 @@ class HomeScreen extends ConsumerWidget {
                           const SizedBox(width: 8),
                           Flexible(
                             child: Text(
-                              AppStrings.homeLastSync(_hhmm(lastSync)),
+                              AppStrings.homeLastSyncRelative(
+                                DateTime.now().difference(lastSync).inMinutes,
+                              ),
                               key: const Key('home-last-sync'),
                               textAlign: TextAlign.end,
                               style: theme.textTheme.labelMedium?.copyWith(
@@ -248,6 +250,8 @@ class HomeScreen extends ConsumerWidget {
                         );
                       },
                     ),
+                    const SizedBox(height: 8),
+                    const _HomeInsightCard(),
                   ],
                 ),
               ),
@@ -270,11 +274,9 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-String _hhmm(DateTime t) =>
-    '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
-
 /// Attention banner only: there is no verification destination route
-/// (parity decision D-A4), so it has no tap target and no chevron.
+/// (parity decision D-A4), so it has no tap target. Chevron is decorative
+/// to match Stitch layout without implying a dead destination.
 class _VerificationBanner extends StatelessWidget {
   const _VerificationBanner();
 
@@ -286,7 +288,7 @@ class _VerificationBanner extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.primaryContainer,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(MerchantLayout.radiusCard),
         boxShadow: const [
           BoxShadow(
             color: Color(0x0D000000),
@@ -296,7 +298,7 @@ class _VerificationBanner extends StatelessWidget {
         ],
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           const Icon(Icons.info_outline, color: AppColors.onPrimaryContainer),
           const SizedBox(width: 12),
@@ -320,6 +322,10 @@ class _VerificationBanner extends StatelessWidget {
               ],
             ),
           ),
+          Icon(
+            Icons.chevron_right,
+            color: AppColors.onPrimaryContainer.withValues(alpha: 0.7),
+          ),
         ],
       ),
     );
@@ -327,7 +333,7 @@ class _VerificationBanner extends StatelessWidget {
 }
 
 /// Today's KPIs from `GET /reports/sales?period=TODAY`. "Temps moyen" has no
-/// contract and is omitted; missing values render "—", never zero.
+/// API field yet — show the third Stitch slot as "—" (never invent minutes).
 class _KpiStrip extends StatelessWidget {
   const _KpiStrip({required this.summary});
 
@@ -356,13 +362,21 @@ class _KpiStrip extends StatelessWidget {
             unit: salesUnit,
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 8),
         Expanded(
           child: _KpiCard(
             keyName: 'home-kpi-orders',
             label: AppStrings.homeKpiOrders,
             value: orders ?? AppStrings.homeKpiUnavailable,
             unit: orders == null ? null : AppStrings.homeKpiOrdersUnit,
+          ),
+        ),
+        const SizedBox(width: 8),
+        const Expanded(
+          child: _KpiCard(
+            keyName: 'home-kpi-avg-time',
+            label: AppStrings.homeKpiAvgTime,
+            value: AppStrings.homeKpiUnavailable,
           ),
         ),
       ],
@@ -390,8 +404,8 @@ class _KpiCard extends StatelessWidget {
       key: Key(keyName),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        color: AppColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(MerchantLayout.radiusCard),
         border: Border.all(
           color: AppColors.outlineVariant.withValues(alpha: 0.3),
         ),
@@ -544,7 +558,7 @@ class _ShortcutTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final bg = emphasized ? AppColors.primary : AppColors.surfaceContainerHigh;
     final fg = emphasized ? AppColors.onPrimary : AppColors.onSurfaceVariant;
-    final radius = BorderRadius.circular(12);
+    final radius = BorderRadius.circular(MerchantLayout.radiusCard);
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -605,6 +619,75 @@ class _ShortcutTile extends StatelessWidget {
   }
 }
 
+class _HomeInsightCard extends StatelessWidget {
+  const _HomeInsightCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      key: const Key('home-insight-card'),
+      color: AppColors.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(MerchantLayout.radiusCard),
+      child: InkWell(
+        onTap: () => context.go(AppRoutes.reports),
+        borderRadius: BorderRadius.circular(MerchantLayout.radiusCard),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(MerchantLayout.radiusCard),
+            border: Border.all(
+              color: AppColors.outlineVariant.withValues(alpha: 0.3),
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: const BoxDecoration(
+                  color: AppColors.tertiaryFixed,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.trending_up,
+                  color: AppColors.tertiary,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      AppStrings.homeInsightTitle,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      AppStrings.homeInsightBody,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.arrow_forward_ios,
+                size: 16,
+                color: AppColors.outline,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _HomeActiveOrderCard extends StatelessWidget {
   const _HomeActiveOrderCard({required this.order, required this.onTap});
 
@@ -623,8 +706,9 @@ class _HomeActiveOrderCard extends StatelessWidget {
     );
     final isIncoming = order.fulfillmentStatus == 'PENDING_ACCEPTANCE';
     final isReady = order.fulfillmentStatus == 'READY';
-    final radius = BorderRadius.circular(12);
+    final radius = BorderRadius.circular(MerchantLayout.radiusCard);
     final ink = isReady ? AppColors.onSurfaceVariant : AppColors.onSurface;
+    final readySince = _readySinceMinutes(order);
 
     final content = Padding(
       padding: const EdgeInsets.all(16),
@@ -673,16 +757,50 @@ class _HomeActiveOrderCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (merchandise.isNotEmpty) ...[
-                const SizedBox(width: 8),
-                Text(
-                  merchandise,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: ink,
-                  ),
-                ),
-              ],
+              const SizedBox(width: 8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  if (merchandise.isNotEmpty)
+                    Text(
+                      merchandise,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: ink,
+                      ),
+                    ),
+                  if (isIncoming) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      AppStrings.homeAcceptHint,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: AppColors.error,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                  if (isReady && readySince != null) ...[
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.timer_outlined,
+                          size: 14,
+                          color: AppColors.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 2),
+                        Text(
+                          AppStrings.homeReadySince(readySince),
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: AppColors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
             ],
           ),
           const SizedBox(height: 16),
@@ -709,6 +827,8 @@ class _HomeActiveOrderCard extends StatelessWidget {
               child: Text(
                 isIncoming
                     ? AppStrings.homeTreatOrder
+                    : isReady
+                    ? AppStrings.homeReadyForPickup
                     : AppStrings.homeOpenOrder,
               ),
             ),
@@ -772,4 +892,17 @@ String _operationalLabel(String status) {
     default:
       return status;
   }
+}
+
+/// Minutes since ready estimate for READY cards — display only.
+/// Omits absurd fixture/backfill ages (no readyAt on list contract).
+int? _readySinceMinutes(MerchantOrderSummary order) {
+  if (order.fulfillmentStatus != 'READY') return null;
+  final raw = order.estimatedReadyAt;
+  if (raw == null || raw.isEmpty) return null;
+  final at = DateTime.tryParse(raw);
+  if (at == null) return null;
+  final mins = DateTime.now().difference(at.toLocal()).inMinutes;
+  if (mins < 0 || mins > 12 * 60) return null;
+  return mins;
 }

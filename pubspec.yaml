@@ -30,6 +30,7 @@ dependencies:
   firebase_core: ^4.15.0
   firebase_messaging: ^16.7.0
   url_launcher: ^6.3.2
+  lottie: ^3.3.1
 
 dev_dependencies:
   flutter_test:
@@ -46,6 +47,9 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/
+    - assets/onboarding/merchant_01_receive.json
+    - assets/onboarding/merchant_02_prepare.json
+    - assets/onboarding/merchant_03_handover.json
   fonts:
     - family: Inter
       fonts:

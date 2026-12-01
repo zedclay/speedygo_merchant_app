@@ -302,6 +302,9 @@ class _ReadOnlyField extends StatelessWidget {
   }
 }
 
+// M07: _InfoCard previously duplicated the product name that is already shown
+// in _HeaderCard. Removed the redundant name field; only description remains.
+// This matches the reference hierarchy (ST-ME-014): header first, then info.
 class _InfoCard extends StatelessWidget {
   const _InfoCard({required this.product});
 
@@ -313,22 +316,12 @@ class _InfoCard extends StatelessWidget {
     return _Card(
       icon: Icons.info_outline,
       title: AppStrings.catalogDetailInfo,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _ReadOnlyField(
-            label: AppStrings.catalogDetailName,
-            value: product.name,
-          ),
-          const SizedBox(height: 16),
-          _ReadOnlyField(
-            label: AppStrings.catalogProductDescription,
-            value: description.isEmpty
-                ? AppStrings.catalogDetailNoDescription
-                : description,
-            muted: description.isEmpty,
-          ),
-        ],
+      child: _ReadOnlyField(
+        label: AppStrings.catalogProductDescription,
+        value: description.isEmpty
+            ? AppStrings.catalogDetailNoDescription
+            : description,
+        muted: description.isEmpty,
       ),
     );
   }

@@ -10,6 +10,8 @@ class MerchantNotificationPreferences {
     this.soundEnabled = true,
     this.vibrationEnabled = true,
     this.nativePushEnabled = true,
+    this.accountAlertsEnabled = true,
+    this.supportAlertsEnabled = true,
   });
 
   /// In-app overlay/sound/vibration while the app is open (foreground only).
@@ -22,11 +24,19 @@ class MerchantNotificationPreferences {
   /// the OS notification settings.
   final bool nativePushEnabled;
 
+  /// M05 — Show in-inbox account verification/status change notifications.
+  final bool accountAlertsEnabled;
+
+  /// M05 — Show in-inbox support ticket update notifications.
+  final bool supportAlertsEnabled;
+
   MerchantNotificationPreferences copyWith({
     bool? foregroundAlertsEnabled,
     bool? soundEnabled,
     bool? vibrationEnabled,
     bool? nativePushEnabled,
+    bool? accountAlertsEnabled,
+    bool? supportAlertsEnabled,
   }) {
     return MerchantNotificationPreferences(
       foregroundAlertsEnabled:
@@ -34,6 +44,8 @@ class MerchantNotificationPreferences {
       soundEnabled: soundEnabled ?? this.soundEnabled,
       vibrationEnabled: vibrationEnabled ?? this.vibrationEnabled,
       nativePushEnabled: nativePushEnabled ?? this.nativePushEnabled,
+      accountAlertsEnabled: accountAlertsEnabled ?? this.accountAlertsEnabled,
+      supportAlertsEnabled: supportAlertsEnabled ?? this.supportAlertsEnabled,
     );
   }
 
@@ -46,6 +58,8 @@ class MerchantNotificationPreferences {
       soundEnabled: p.getBool('${_prefix}sound') ?? true,
       vibrationEnabled: p.getBool('${_prefix}vib') ?? true,
       nativePushEnabled: p.getBool('${_prefix}native') ?? true,
+      accountAlertsEnabled: p.getBool('${_prefix}account') ?? true,
+      supportAlertsEnabled: p.getBool('${_prefix}support') ?? true,
     );
   }
 
@@ -55,5 +69,7 @@ class MerchantNotificationPreferences {
     await p.setBool('${_prefix}sound', soundEnabled);
     await p.setBool('${_prefix}vib', vibrationEnabled);
     await p.setBool('${_prefix}native', nativePushEnabled);
+    await p.setBool('${_prefix}account', accountAlertsEnabled);
+    await p.setBool('${_prefix}support', supportAlertsEnabled);
   }
 }

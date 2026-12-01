@@ -17,6 +17,8 @@ import 'package:speedygo_merchant_app/features/catalog/application/catalog_contr
 import 'package:speedygo_merchant_app/features/catalog/data/catalog_models.dart';
 import 'package:speedygo_merchant_app/core/navigation/app_routes.dart';
 import 'package:speedygo_merchant_app/features/catalog/presentation/catalog_widgets.dart';
+import 'package:speedygo_merchant_app/features/access/data/merchant_api.dart';
+import 'package:speedygo_merchant_app/features/catalog/presentation/product_gallery_section.dart';
 import 'package:speedygo_merchant_app/features/catalog/presentation/product_image_crop_screen.dart';
 import 'package:speedygo_merchant_app/features/catalog/presentation/selling_unit_screen.dart';
 import 'package:speedygo_merchant_app/features/orders/presentation/prep_time_clock.dart';
@@ -56,6 +58,11 @@ class _ProductEditorScreenState extends ConsumerState<ProductEditorScreen> {
   String? _localImageType;
   String? _productBranchId;
   var _removeRemoteImage = false;
+
+  /// True only when the merchant picked a new image this session. Hydrated
+  /// remote bytes are never re-uploaded on save (would clobber C09 gallery
+  /// cover changes).
+  var _localImageDirty = false;
   var _remoteImageFailed = false;
   var _expectRemoteImage = false;
   String? _imageInfo;
@@ -266,6 +273,7 @@ class _ProductEditorScreenState extends ConsumerState<ProductEditorScreen> {
       _localImageBytes = cropped.bytes;
       _localImageName = cropped.filename;
       _localImageType = cropped.contentType;
+      _localImageDirty = true;
       _removeRemoteImage = false;
       _remoteImageFailed = false;
       _imageInfo = null;
@@ -311,6 +319,51 @@ class _ProductEditorScreenState extends ConsumerState<ProductEditorScreen> {
     }
   }
 
+  /// After a C09 gallery write, re-sync the cover preview from the server so a
+  /// later save can never re-bind a stale cover.
+  Future<void> _onGalleryChanged(ProductGallery gallery) async {
+    final membership = ref.read(accessControllerProvider).membership;
+    final branchId = _resolvedBranchId;
+    if (membership == null || branchId == null || widget.productId == null) {
+      return;
+    }
+    if (gallery.images.isEmpty) {
+      if (!mounted) return;
+      setState(() {
+        _localImageBytes = null;
+        _localImageDirty = false;
+        _removeRemoteImage = false;
+        _expectRemoteImage = false;
+        _remoteImageFailed = false;
+      });
+      return;
+    }
+    Uint8List? cover;
+    try {
+      cover = await ref
+          .read(merchantApiProvider)
+          .fetchProductImageBytes(
+            merchantId: membership.merchantId,
+            branchId: branchId,
+            productId: widget.productId!,
+          );
+    } catch (_) {
+      cover = null;
+    }
+    if (!mounted) return;
+    setState(() {
+      _localImageDirty = false;
+      _removeRemoteImage = false;
+      _expectRemoteImage = true;
+      _localImageBytes = cover != null && cover.isNotEmpty ? cover : null;
+      _remoteImageFailed = _localImageBytes == null;
+      if (_localImageBytes != null) {
+        _localImageName = 'product.jpg';
+        _localImageType = 'image/jpeg';
+      }
+    });
+  }
+
   @visibleForTesting
   void debugSetLocalImage({
     required Uint8List bytes,
@@ -321,6 +374,7 @@ class _ProductEditorScreenState extends ConsumerState<ProductEditorScreen> {
       _localImageBytes = bytes;
       _localImageName = name;
       _localImageType = contentType;
+      _localImageDirty = true;
       _removeRemoteImage = false;
       _imageInfo = null;
     });
@@ -562,6 +616,7 @@ class _ProductEditorScreenState extends ConsumerState<ProductEditorScreen> {
     }
     final bytes = _localImageBytes;
     if (bytes == null || bytes.isEmpty) return;
+    if (!widget.isCreate && !_localImageDirty) return;
     setState(() => _uploadingImage = true);
     String? uploadReference;
     try {
@@ -595,6 +650,7 @@ class _ProductEditorScreenState extends ConsumerState<ProductEditorScreen> {
       bumpMerchantMediaEpoch(ref);
       if (mounted) {
         setState(() {
+          _localImageDirty = false;
           _error = null;
           _imageInfo = null;
           _uploadingImage = false;
@@ -762,6 +818,24 @@ class _ProductEditorScreenState extends ConsumerState<ProductEditorScreen> {
                                       })
                                     : null,
                               ),
+                              if (_resolvedBranchId != null &&
+                                  ref
+                                          .read(accessControllerProvider)
+                                          .membership !=
+                                      null) ...[
+                                const SizedBox(height: 16),
+                                ProductGallerySection(
+                                  merchantId: ref
+                                      .read(accessControllerProvider)
+                                      .membership!
+                                      .merchantId,
+                                  branchId: _resolvedBranchId!,
+                                  productId: widget.productId!,
+                                  productName: _name.text.trim(),
+                                  canManage: canManage,
+                                  onChanged: _onGalleryChanged,
+                                ),
+                              ],
                             ],
                           ),
                           const SizedBox(height: 12),

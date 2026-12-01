@@ -11,7 +11,7 @@ import 'package:speedygo_merchant_app/features/store/application/opening_hours_f
 import 'package:speedygo_merchant_app/features/store/application/store_controllers.dart';
 import 'package:speedygo_merchant_app/features/store/data/store_models.dart';
 
-enum _NotifFilter { all, orders }
+enum _NotifFilter { all, orders, account, support }
 
 final _orderRefInBody = RegExp(r'sgo_[0-9a-fA-F]+');
 
@@ -121,6 +121,12 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             if (_filter == _NotifFilter.orders) {
               return n.type == 'MERCHANT_ORDER_CREATED';
             }
+            if (_filter == _NotifFilter.account) {
+              return n.type == 'MERCHANT_ACCOUNT_STATUS_CHANGED';
+            }
+            if (_filter == _NotifFilter.support) {
+              return n.type == 'SUPPORT_TICKET_UPDATED';
+            }
             return true;
           }).toList();
           final groups = _groupByDay(filtered, now);
@@ -146,6 +152,22 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                         selected: _filter == _NotifFilter.orders,
                         onTap: () =>
                             setState(() => _filter = _NotifFilter.orders),
+                      ),
+                      const SizedBox(width: 8),
+                      _FilterPill(
+                        key: const Key('notif-filter-account'),
+                        label: AppStrings.notificationsFilterAccount,
+                        selected: _filter == _NotifFilter.account,
+                        onTap: () =>
+                            setState(() => _filter = _NotifFilter.account),
+                      ),
+                      const SizedBox(width: 8),
+                      _FilterPill(
+                        key: const Key('notif-filter-support'),
+                        label: AppStrings.notificationsFilterSupport,
+                        selected: _filter == _NotifFilter.support,
+                        onTap: () =>
+                            setState(() => _filter = _NotifFilter.support),
                       ),
                     ],
                   ),
@@ -216,13 +238,28 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           .read(notificationsControllerProvider.notifier)
           .markRead(item.id);
     }
-    final orderId = item.sourceId;
-    if (item.type == 'MERCHANT_ORDER_CREATED' &&
-        orderId != null &&
-        orderId.isNotEmpty) {
-      ref.read(orderAlertControllerProvider.notifier).markOrderHandled(orderId);
-      if (!mounted) return;
-      context.push(AppRoutes.orderDetail(orderId));
+    if (!mounted) return;
+    final sourceId = item.sourceId;
+    switch (item.type) {
+      case 'MERCHANT_ORDER_CREATED':
+        if (sourceId != null && sourceId.isNotEmpty) {
+          ref
+              .read(orderAlertControllerProvider.notifier)
+              .markOrderHandled(sourceId);
+          context.push(AppRoutes.orderDetail(sourceId));
+        }
+      case 'MERCHANT_ACCOUNT_STATUS_CHANGED':
+        // M05 — Navigate to the merchant profile where account verification
+        // status is visible.
+        context.push(AppRoutes.profile);
+      case 'SUPPORT_TICKET_UPDATED':
+        // M05 — Navigate to the specific ticket when sourceId is a ticketId;
+        // fall back to the support list if sourceId is absent.
+        if (sourceId != null && sourceId.isNotEmpty) {
+          context.push(AppRoutes.supportTicket(sourceId));
+        } else {
+          context.push(AppRoutes.support);
+        }
     }
   }
 }
@@ -283,6 +320,8 @@ class _NotificationTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isOrder = item.type == 'MERCHANT_ORDER_CREATED';
+    final hasDetailsAction =
+        isOrder || item.type == 'SUPPORT_TICKET_UPDATED';
     final (IconData icon, Color bg, Color fg) = switch (item.type) {
       'MERCHANT_ORDER_CREATED' => (
         Icons.shopping_basket_outlined,
@@ -293,6 +332,18 @@ class _NotificationTile extends StatelessWidget {
         Icons.account_balance_wallet_outlined,
         AppColors.secondaryContainer,
         AppColors.onSecondaryContainer,
+      ),
+      // M05 — Account verification status.
+      'MERCHANT_ACCOUNT_STATUS_CHANGED' => (
+        Icons.verified_user_outlined,
+        AppColors.tertiaryContainer,
+        AppColors.tertiaryFixed,
+      ),
+      // M05 — Support ticket update.
+      'SUPPORT_TICKET_UPDATED' => (
+        Icons.support_agent_outlined,
+        AppColors.surfaceContainerHigh,
+        AppColors.primary,
       ),
       _ => (
         Icons.notifications_outlined,
@@ -390,7 +441,7 @@ class _NotificationTile extends StatelessWidget {
                             const SizedBox(height: 4),
                             OrderPublicReferenceLine(reference: publicRef),
                           ],
-                          if (isOrder) ...[
+                          if (hasDetailsAction) ...[
                             const SizedBox(height: 12),
                             SizedBox(
                               height: 40,

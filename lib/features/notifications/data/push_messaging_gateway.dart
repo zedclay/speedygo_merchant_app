@@ -106,16 +106,29 @@ class FirebasePushMessagingGateway implements PushMessagingGateway {
 
   /// Initializes Firebase when configured; otherwise returns a disabled
   /// gateway. Must run before `runApp` so a cold-launch tap is captured.
+  ///
+  /// Android uses `google-services.json` + Gradle applicationId (same path as
+  /// Customer/Driver). iOS still requires dart-define options and stays
+  /// disabled until APNs is configured — do not treat iOS as PASS here.
   static Future<PushMessagingGateway> bootstrap() async {
     final existing = _instance;
     if (existing != null) return existing;
-    final options = MerchantPushConfig.currentPlatformOptions();
-    if (options == null) {
+    if (kIsWeb) {
       return _instance = const DisabledPushMessagingGateway();
     }
     try {
-      if (Firebase.apps.isEmpty) {
-        await Firebase.initializeApp(options: options);
+      if (defaultTargetPlatform == TargetPlatform.android) {
+        if (Firebase.apps.isEmpty) {
+          await Firebase.initializeApp();
+        }
+      } else {
+        final options = MerchantPushConfig.currentPlatformOptions();
+        if (options == null) {
+          return _instance = const DisabledPushMessagingGateway();
+        }
+        if (Firebase.apps.isEmpty) {
+          await Firebase.initializeApp(options: options);
+        }
       }
       // Foreground: no OS banner; the in-app alert is the only surface.
       await FirebaseMessaging.instance

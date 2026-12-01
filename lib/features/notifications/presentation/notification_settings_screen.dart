@@ -168,6 +168,46 @@ class _NotificationSettingsScreenState
                         ],
                       ),
                       const SizedBox(height: 24),
+                      // M05 — Account verification alerts toggle.
+                      const _SectionLabel(
+                        AppStrings.notifSettingsAccountSection,
+                      ),
+                      _GroupCard(
+                        children: [
+                          _ToggleRow(
+                            key: const Key('notif-pref-account'),
+                            title: AppStrings.notifSettingsAccountAlerts,
+                            subtitle: AppStrings.notifSettingsAccountAlertsSub,
+                            value: _prefs.accountAlertsEnabled,
+                            onChanged: (v) => setState(
+                              () => _prefs = _prefs.copyWith(
+                                accountAlertsEnabled: v,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+                      // M05 — Support ticket alerts toggle.
+                      const _SectionLabel(
+                        AppStrings.notifSettingsSupportSection,
+                      ),
+                      _GroupCard(
+                        children: [
+                          _ToggleRow(
+                            key: const Key('notif-pref-support'),
+                            title: AppStrings.notifSettingsSupportAlerts,
+                            subtitle: AppStrings.notifSettingsSupportAlertsSub,
+                            value: _prefs.supportAlertsEnabled,
+                            onChanged: (v) => setState(
+                              () => _prefs = _prefs.copyWith(
+                                supportAlertsEnabled: v,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
                       const _SectionLabel(AppStrings.notifSettingsPushSection),
                       if (!pushConfigured)
                         _GroupCard(

@@ -240,6 +240,15 @@ class SessionController extends Notifier<SessionState> {
     }
   }
 
+  /// Debug/UAT only: clear onboarding persistence without signing out.
+  Future<void> resetOnboardingForQa() async {
+    assert(() {
+      return true;
+    }());
+    await _launch.resetOnboardingSeen();
+    state = state.copyWith(onboardingSeen: false, clearError: true);
+  }
+
   Future<void> setLocale(String locale) async {
     final sanitized = locale == 'ar' ? 'ar' : 'fr';
     if (state.busy) return;

@@ -40,9 +40,10 @@ class MerchantMapConfig {
   static const userAgentPackageName = 'com.speedygo.speedygo_merchant_app';
 
   /// Camera-only start when nothing is confirmed yet — never auto-saved.
-  static const explorationLatitude = 36.7538;
-  static const explorationLongitude = 3.0588;
-  static const explorationZoom = 12.0;
+  /// Defaults to Sidi Bel Abbès launch centre (see [MerchantLaunchAreaConfig]).
+  static const explorationLatitude = 35.1939;
+  static const explorationLongitude = -0.6417;
+  static const explorationZoom = 13.0;
   static const confirmedZoom = 16.0;
 
   static bool get addressSearchSupported => false;

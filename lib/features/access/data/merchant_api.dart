@@ -63,6 +63,57 @@ class MediaBindResult {
   }
 }
 
+/// One image of the C09 ordered product gallery (index 0 = cover).
+class ProductGalleryImage {
+  const ProductGalleryImage({
+    required this.id,
+    required this.sortOrder,
+    required this.isCover,
+    this.contentType = '',
+    this.widthPx,
+    this.heightPx,
+  });
+
+  final String id;
+  final int sortOrder;
+  final bool isCover;
+  final String contentType;
+  final int? widthPx;
+  final int? heightPx;
+
+  factory ProductGalleryImage.fromJson(Map<String, dynamic> json) {
+    return ProductGalleryImage(
+      id: json['id']?.toString() ?? '',
+      sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
+      isCover: json['isCover'] == true,
+      contentType: json['contentType']?.toString() ?? '',
+      widthPx: (json['widthPx'] as num?)?.toInt(),
+      heightPx: (json['heightPx'] as num?)?.toInt(),
+    );
+  }
+}
+
+/// C09 gallery view as returned by the merchant product `images` routes.
+class ProductGallery {
+  const ProductGallery({required this.images, this.maxImages = 8});
+
+  final List<ProductGalleryImage> images;
+  final int maxImages;
+
+  factory ProductGallery.fromJson(Map<String, dynamic> json) {
+    final raw = json['images'];
+    final images = <ProductGalleryImage>[
+      if (raw is List)
+        for (final item in raw)
+          if (item is Map) ProductGalleryImage.fromJson(item.cast()),
+    ]..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+    return ProductGallery(
+      images: images,
+      maxImages: (json['maxImages'] as num?)?.toInt() ?? 8,
+    );
+  }
+}
+
 abstract class MerchantClient {
   Future<MerchantMe> me();
   Future<MerchantMembership> createProfile({required String name});
@@ -379,6 +430,41 @@ abstract class MerchantClient {
     required String branchId,
     required String productId,
   });
+  Future<ProductGallery> listProductGallery({
+    required String merchantId,
+    required String branchId,
+    required String productId,
+  });
+  Future<ProductGallery> addProductGalleryImage({
+    required String merchantId,
+    required String branchId,
+    required String productId,
+    required String uploadReference,
+  });
+  Future<ProductGallery> reorderProductGallery({
+    required String merchantId,
+    required String branchId,
+    required String productId,
+    required List<String> imageIds,
+  });
+  Future<ProductGallery> setProductGalleryCover({
+    required String merchantId,
+    required String branchId,
+    required String productId,
+    required String imageId,
+  });
+  Future<ProductGallery> deleteProductGalleryImage({
+    required String merchantId,
+    required String branchId,
+    required String productId,
+    required String imageId,
+  });
+  Future<Uint8List?> fetchProductGalleryImageBytes({
+    required String merchantId,
+    required String branchId,
+    required String productId,
+    required String imageId,
+  });
   Future<EvidenceUploadResult> uploadBranchCoverContent({
     required String merchantId,
     required String branchId,
@@ -490,6 +576,7 @@ abstract class MerchantClient {
   Future<List<MerchantNotificationItem>> listNotifications({
     int limit = 50,
     int offset = 0,
+    List<String>? typeFilter,
   });
   Future<int> notificationsUnreadCount();
   Future<void> markNotificationRead(String notificationId);
@@ -1671,6 +1758,113 @@ class MerchantApi implements MerchantClient {
   }
 
   @override
+  Future<ProductGallery> listProductGallery({
+    required String merchantId,
+    required String branchId,
+    required String productId,
+  }) async {
+    try {
+      final response = await _dio.get<Map<String, dynamic>>(
+        ApiEndpoints.merchantProductGallery(merchantId, branchId, productId),
+      );
+      return ProductGallery.fromJson(response.data ?? {});
+    } catch (e) {
+      throw mapDioError(e);
+    }
+  }
+
+  @override
+  Future<ProductGallery> addProductGalleryImage({
+    required String merchantId,
+    required String branchId,
+    required String productId,
+    required String uploadReference,
+  }) async {
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(
+        ApiEndpoints.merchantProductGallery(merchantId, branchId, productId),
+        data: {'uploadReference': uploadReference},
+      );
+      return ProductGallery.fromJson(response.data ?? {});
+    } catch (e) {
+      throw mapDioError(e);
+    }
+  }
+
+  @override
+  Future<ProductGallery> reorderProductGallery({
+    required String merchantId,
+    required String branchId,
+    required String productId,
+    required List<String> imageIds,
+  }) async {
+    try {
+      final response = await _dio.put<Map<String, dynamic>>(
+        '${ApiEndpoints.merchantProductGallery(merchantId, branchId, productId)}/order',
+        data: {'imageIds': imageIds},
+      );
+      return ProductGallery.fromJson(response.data ?? {});
+    } catch (e) {
+      throw mapDioError(e);
+    }
+  }
+
+  @override
+  Future<ProductGallery> setProductGalleryCover({
+    required String merchantId,
+    required String branchId,
+    required String productId,
+    required String imageId,
+  }) async {
+    try {
+      final response = await _dio.put<Map<String, dynamic>>(
+        '${ApiEndpoints.merchantProductGallery(merchantId, branchId, productId)}/$imageId/cover',
+      );
+      return ProductGallery.fromJson(response.data ?? {});
+    } catch (e) {
+      throw mapDioError(e);
+    }
+  }
+
+  @override
+  Future<ProductGallery> deleteProductGalleryImage({
+    required String merchantId,
+    required String branchId,
+    required String productId,
+    required String imageId,
+  }) async {
+    try {
+      final response = await _dio.delete<Map<String, dynamic>>(
+        '${ApiEndpoints.merchantProductGallery(merchantId, branchId, productId)}/$imageId',
+      );
+      return ProductGallery.fromJson(response.data ?? {});
+    } catch (e) {
+      throw mapDioError(e);
+    }
+  }
+
+  @override
+  Future<Uint8List?> fetchProductGalleryImageBytes({
+    required String merchantId,
+    required String branchId,
+    required String productId,
+    required String imageId,
+  }) async {
+    try {
+      final response = await _dio.get<dynamic>(
+        '${ApiEndpoints.merchantProductGallery(merchantId, branchId, productId)}/$imageId',
+        options: Options(responseType: ResponseType.bytes),
+      );
+      return _bytesFromResponse(response.data);
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) return null;
+      throw mapDioError(e);
+    } catch (e) {
+      throw mapDioError(e);
+    }
+  }
+
+  @override
   Future<EvidenceUploadResult> uploadBranchCoverContent({
     required String merchantId,
     required String branchId,
@@ -2075,11 +2269,16 @@ class MerchantApi implements MerchantClient {
   Future<List<MerchantNotificationItem>> listNotifications({
     int limit = 50,
     int offset = 0,
+    List<String>? typeFilter,
   }) async {
     try {
+      final params = <String, dynamic>{'limit': limit, 'offset': offset};
+      if (typeFilter != null && typeFilter.isNotEmpty) {
+        params['typeFilter'] = typeFilter.join(',');
+      }
       final response = await _dio.get<Map<String, dynamic>>(
         ApiEndpoints.notificationsPath,
-        queryParameters: {'limit': limit, 'offset': offset},
+        queryParameters: params,
       );
       final raw = response.data?['items'] ?? response.data?['notifications'];
       if (raw is! List) return const [];
