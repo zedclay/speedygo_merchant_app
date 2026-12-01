@@ -157,6 +157,7 @@ class StoreApi extends FakeMerchantApi {
     double? longitude,
     String? wilayaCode,
     int? communeId,
+    Map<String, String?>? publicInfo,
   }) async {
     branchUpdates.add({
       'name': name,
@@ -166,6 +167,7 @@ class StoreApi extends FakeMerchantApi {
       'longitude': longitude,
       'wilayaCode': wilayaCode,
       'communeId': communeId,
+      'publicInfo': publicInfo,
     });
     final error = branchError;
     if (error != null) throw error;
