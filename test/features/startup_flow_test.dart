@@ -195,6 +195,7 @@ void main() {
     await pumpStartup(tester, container);
 
     await tester.tap(find.byKey(const Key('merchant-language-fr')));
+    await tester.tap(find.byKey(const Key('merchant-language-confirm')));
     await settle(tester);
 
     expect(launch.languageSeen, isTrue);
@@ -218,6 +219,7 @@ void main() {
     await pumpStartup(tester, container);
 
     await tester.tap(find.byKey(const Key('merchant-language-ar')));
+    await tester.tap(find.byKey(const Key('merchant-language-confirm')));
     await settle(tester);
 
     expect(launch.locale, 'ar');
@@ -274,6 +276,7 @@ void main() {
     await pumpStartup(tester, container);
 
     await tester.tap(find.byKey(const Key('merchant-language-fr')));
+    await tester.tap(find.byKey(const Key('merchant-language-confirm')));
     await settle(tester);
 
     expect(find.byKey(const Key('merchant-language')), findsOneWidget);

@@ -48,6 +48,7 @@ void main() {
 
     expect(find.byKey(const Key('merchant-language')), findsOneWidget);
     await tester.tap(find.byKey(const Key('merchant-language-fr')));
+    await tester.tap(find.byKey(const Key('merchant-language-confirm')));
     await settle(tester);
 
     expect(find.byKey(const Key('merchant-onboarding')), findsOneWidget);
