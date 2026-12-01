@@ -12,10 +12,9 @@ import 'package:speedygo_merchant_app/features/notifications/data/push_messaging
 import 'package:speedygo_merchant_app/features/support/presentation/order_support_screen.dart';
 import 'package:speedygo_merchant_app/features/team/data/team_models.dart';
 
-/// Settings hub aligned with `merchant_settings_french`. Only rows with a
-/// live destination are listed (no security, exceptional hours, delivery zone,
-/// language or legal rows: no screen or contract yet). Team management is
-/// OWNER/MANAGER only; received team invitations are open to every role.
+/// Settings hub aligned with `merchant_settings_french`. Language settings are
+/// reachable post-auth. Team management is OWNER/MANAGER only; received team
+/// invitations are open to every role.
 class ProfileSettingsScreen extends ConsumerWidget {
   const ProfileSettingsScreen({super.key});
 
@@ -177,6 +176,12 @@ class ProfileSettingsScreen extends ConsumerWidget {
                 onTap: () => context.push(AppRoutes.openingHours),
               ),
               _SettingsRow(
+                key: const Key('settings-hours-exceptions'),
+                icon: Icons.event_busy_outlined,
+                label: AppStrings.storeProfileHoursExceptions,
+                onTap: () => context.push(AppRoutes.openingHoursExceptions),
+              ),
+              _SettingsRow(
                 key: const Key('settings-availability'),
                 icon: Icons.toggle_on_outlined,
                 label: AppStrings.storeProfileAvailability,
@@ -188,6 +193,12 @@ class ProfileSettingsScreen extends ConsumerWidget {
           _SettingsGroup(
             title: AppStrings.profileSectionPrefs,
             rows: [
+              _SettingsRow(
+                key: const Key('settings-language'),
+                icon: Icons.language,
+                label: AppStrings.settingsLanguageRow,
+                onTap: () => context.push(AppRoutes.languageSettings),
+              ),
               _SettingsRow(
                 key: const Key('settings-notifications'),
                 icon: Icons.notifications_outlined,
@@ -254,7 +265,7 @@ class _SettingsCard extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(MerchantLayout.radiusCard),
         boxShadow: const [
           BoxShadow(
             color: Color(0x0A000000),
@@ -264,7 +275,7 @@ class _SettingsCard extends StatelessWidget {
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(MerchantLayout.radiusCard),
         child: Material(type: MaterialType.transparency, child: child),
       ),
     );

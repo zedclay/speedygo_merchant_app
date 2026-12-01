@@ -2,13 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:speedygo_merchant_app/app/theme/app_theme.dart';
+import 'package:speedygo_merchant_app/core/config/merchant_launch_area_config.dart';
 import 'package:speedygo_merchant_app/core/constants/app_strings.dart';
 import 'package:speedygo_merchant_app/core/navigation/app_routes.dart';
 import 'package:speedygo_merchant_app/core/widgets/merchant_ui.dart';
+import 'package:speedygo_merchant_app/core/widgets/searchable_admin_picker.dart';
 import 'package:speedygo_merchant_app/features/access/application/access_controller.dart';
+import 'package:speedygo_merchant_app/features/access/data/geo_models.dart';
 import 'package:speedygo_merchant_app/features/access/data/models.dart';
 import 'package:speedygo_merchant_app/features/access/presentation/evidence_presentation.dart';
 import 'package:speedygo_merchant_app/features/access/presentation/verification_review_widgets.dart';
+import 'package:speedygo_merchant_app/features/auth/application/auth_infrastructure.dart';
 import 'package:speedygo_merchant_app/features/auth/application/session_controller.dart';
 import 'package:speedygo_merchant_app/features/orders/presentation/order_public_reference.dart';
 import 'package:speedygo_merchant_app/features/shell/profile_settings_screen.dart'
@@ -146,8 +150,27 @@ class _NeedBranchScreenState extends ConsumerState<NeedBranchScreen> {
   final _name = TextEditingController();
   final _phone = TextEditingController();
   final _address = TextEditingController();
-  final _lat = TextEditingController(text: '36.7538');
-  final _lng = TextEditingController(text: '3.0588');
+  final _lat = TextEditingController(
+    text: MerchantLaunchAreaConfig.explorationLatitude.toString(),
+  );
+  final _lng = TextEditingController(
+    text: MerchantLaunchAreaConfig.explorationLongitude.toString(),
+  );
+
+  List<AlgeriaWilaya> _wilayas = const [];
+  List<AlgeriaCommune> _communes = const [];
+  AlgeriaWilaya? _wilaya;
+  AlgeriaCommune? _commune;
+  var _wilayasLoading = false;
+  var _communesLoading = false;
+  var _pinConfirmed = false;
+  String? _localError;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadWilayasSuggestLaunch());
+  }
 
   @override
   void dispose() {
@@ -159,9 +182,155 @@ class _NeedBranchScreenState extends ConsumerState<NeedBranchScreen> {
     super.dispose();
   }
 
+  Future<void> _loadWilayasSuggestLaunch() async {
+    if (_wilayasLoading || _wilayas.isNotEmpty) return;
+    setState(() {
+      _wilayasLoading = true;
+      _localError = null;
+    });
+    try {
+      final list = await ref.read(merchantApiProvider).listWilayas();
+      if (!mounted) return;
+      AlgeriaWilaya? suggested;
+      for (final w in list) {
+        if (w.code == MerchantLaunchAreaConfig.suggestedWilayaCode) {
+          suggested = w;
+          break;
+        }
+      }
+      setState(() {
+        _wilayas = list;
+        _wilayasLoading = false;
+        // Suggest launch wilaya only — never invent a commune / never auto-POST.
+        _wilaya = suggested;
+      });
+      if (suggested != null) {
+        await _loadCommunes(suggested.code);
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _wilayasLoading = false;
+        _localError = AppStrings.adminLocationLoadError;
+      });
+    }
+  }
+
+  Future<void> _loadCommunes(String wilayaCode) async {
+    setState(() {
+      _communesLoading = true;
+      _communes = const [];
+      _commune = null;
+    });
+    try {
+      final list = await ref
+          .read(merchantApiProvider)
+          .listCommunes(wilayaCode: wilayaCode);
+      if (!mounted) return;
+      setState(() {
+        _communes = list;
+        _communesLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _communesLoading = false;
+        _localError = AppStrings.adminLocationLoadError;
+      });
+    }
+  }
+
+  Future<void> _pickWilaya() async {
+    if (_wilayas.isEmpty) await _loadWilayasSuggestLaunch();
+    if (!mounted || _wilayas.isEmpty) return;
+    final picked = await showSearchableAdminPicker<AlgeriaWilaya>(
+      context: context,
+      title: AppStrings.storeAddressWilaya,
+      options: _wilayas,
+      labelOf: (w) => w.displayLabel,
+      searchTextOf: (w) => '${w.code} ${w.nameFr} ${w.nameAr}',
+    );
+    if (!mounted || picked == null) return;
+    setState(() {
+      _wilaya = picked;
+      _commune = null;
+      _pinConfirmed = false;
+      _localError = null;
+    });
+    await _loadCommunes(picked.code);
+  }
+
+  Future<void> _pickCommune() async {
+    final code = _wilaya?.code;
+    if (code == null || code.isEmpty) {
+      setState(() => _localError = AppStrings.adminLocationWilayaRequired);
+      return;
+    }
+    if (_communes.isEmpty) await _loadCommunes(code);
+    if (!mounted || _communes.isEmpty) return;
+    final picked = await showSearchableAdminPicker<AlgeriaCommune>(
+      context: context,
+      title: AppStrings.storeAddressCommune,
+      options: _communes,
+      labelOf: (c) => c.displayLabel,
+      searchTextOf: (c) => '${c.nameFr} ${c.nameAr}',
+    );
+    if (!mounted || picked == null) return;
+    setState(() {
+      _commune = picked;
+      _localError = null;
+    });
+  }
+
+  void _confirmPin() {
+    final lat = double.tryParse(_lat.text.trim());
+    final lng = double.tryParse(_lng.text.trim());
+    if (lat == null || lng == null) {
+      setState(() => _localError = AppStrings.regLocationRequired);
+      return;
+    }
+    setState(() {
+      _pinConfirmed = true;
+      _localError = null;
+    });
+  }
+
+  void _submit() {
+    final wilaya = _wilaya;
+    final commune = _commune;
+    if (wilaya == null) {
+      setState(() => _localError = AppStrings.adminLocationWilayaRequired);
+      return;
+    }
+    if (commune == null) {
+      setState(() => _localError = AppStrings.regLocationRequired);
+      return;
+    }
+    if (!_pinConfirmed) {
+      setState(() => _localError = AppStrings.regLocationRequired);
+      return;
+    }
+    final lat = double.tryParse(_lat.text.trim());
+    final lng = double.tryParse(_lng.text.trim());
+    if (lat == null || lng == null) {
+      setState(() => _localError = AppStrings.regLocationRequired);
+      return;
+    }
+    ref.read(accessControllerProvider.notifier).createBranch(
+          name: _name.text,
+          phone: _phone.text,
+          addressText: _address.text,
+          latitude: lat,
+          longitude: lng,
+          wilayaCode: wilaya.code,
+          communeId: commune.id,
+        );
+  }
+
   @override
   Widget build(BuildContext context) {
     final access = ref.watch(accessControllerProvider);
+    final error = _localError ?? access.errorMessage;
     return MerchantScaffold(
       title: AppStrings.needBranchTitle,
       body: ListView(
@@ -193,46 +362,68 @@ class _NeedBranchScreenState extends ConsumerState<NeedBranchScreen> {
             ),
           ),
           const SizedBox(height: 12),
+          AdminLocationSelectField(
+            key: const Key('need-branch-wilaya'),
+            label: AppStrings.storeAddressWilaya,
+            valueText: _wilaya?.displayLabel,
+            enabled: !_wilayasLoading,
+            onTap: _pickWilaya,
+            hint: _wilayasLoading ? AppStrings.loading : null,
+          ),
+          const SizedBox(height: 12),
+          AdminLocationSelectField(
+            key: const Key('need-branch-commune'),
+            label: AppStrings.storeAddressCommune,
+            valueText: _commune?.displayLabel,
+            enabled: !_communesLoading && _wilaya != null,
+            onTap: _pickCommune,
+            hint: _communesLoading ? AppStrings.loading : null,
+          ),
+          const SizedBox(height: 12),
           TextField(
+            key: const Key('branch-lat'),
             controller: _lat,
             keyboardType: TextInputType.number,
+            onChanged: (_) {
+              if (_pinConfirmed) setState(() => _pinConfirmed = false);
+            },
             decoration: const InputDecoration(
               labelText: AppStrings.branchLatLabel,
             ),
           ),
           const SizedBox(height: 12),
           TextField(
+            key: const Key('branch-lng'),
             controller: _lng,
             keyboardType: TextInputType.number,
+            onChanged: (_) {
+              if (_pinConfirmed) setState(() => _pinConfirmed = false);
+            },
             decoration: const InputDecoration(
               labelText: AppStrings.branchLngLabel,
             ),
           ),
-          if (access.errorMessage != null) ...[
+          const SizedBox(height: 8),
+          OutlinedButton(
+            key: const Key('need-branch-confirm-pin'),
+            onPressed: _confirmPin,
+            child: Text(
+              _pinConfirmed
+                  ? AppStrings.regLocationConfirmed
+                  : AppStrings.regLocationConfirm,
+            ),
+          ),
+          if (error != null) ...[
             const SizedBox(height: 12),
             Text(
-              access.errorMessage!,
+              error,
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           ],
           const SizedBox(height: 24),
           FilledButton(
             key: const Key('branch-create-submit'),
-            onPressed: access.busy
-                ? null
-                : () => ref
-                      .read(accessControllerProvider.notifier)
-                      .createBranch(
-                        name: _name.text,
-                        phone: _phone.text,
-                        addressText: _address.text,
-                        latitude: double.tryParse(_lat.text) ?? 0,
-                        longitude: double.tryParse(_lng.text) ?? 0,
-                        // Legacy need-branch form: Alger Centre catalogue pair.
-                        // Prefer registration / store-address screens for full selectors.
-                        wilayaCode: '16',
-                        communeId: 556,
-                      ),
+            onPressed: access.busy ? null : _submit,
             child: const Text(AppStrings.addBranch),
           ),
         ],
@@ -490,8 +681,10 @@ class _PendingVerificationBody extends ConsumerWidget {
                               ],
                             ),
                           ),
+                          // M04: replaced hourglass_empty with pending_actions
+                          // for a more branded waiting/review status icon.
                           child: const Icon(
-                            Icons.hourglass_empty,
+                            Icons.pending_actions_outlined,
                             size: 80,
                             color: AppColors.primaryContainer,
                           ),

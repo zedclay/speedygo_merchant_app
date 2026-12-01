@@ -73,7 +73,7 @@ class MerchantLayout {
   static const stackLg = 24.0;
   static const radiusLg = 8.0;
   static const radiusXl = 12.0;
-  static const radiusCard = 12.0;
+  static const radiusCard = 16.0;
   static const headerHeight = 56.0;
   static const stickyActionHeight = 52.0;
   static const thumbSize = 64.0;
@@ -126,7 +126,7 @@ class AppTheme {
         primary: AppColors.primary,
         onPrimary: AppColors.onPrimary,
         primaryContainer: AppColors.primaryContainer,
-        onPrimaryContainer: AppColors.onPrimary,
+        onPrimaryContainer: AppColors.onPrimaryContainer,
         surface: AppColors.surface,
         onSurface: AppColors.onSurface,
         onSurfaceVariant: AppColors.onSurfaceVariant,

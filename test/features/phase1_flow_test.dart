@@ -1180,6 +1180,53 @@ class FakeMerchantApi implements MerchantClient {
   }) async => null;
 
   @override
+  Future<ProductGallery> listProductGallery({
+    required String merchantId,
+    required String branchId,
+    required String productId,
+  }) async => const ProductGallery(images: []);
+
+  @override
+  Future<ProductGallery> addProductGalleryImage({
+    required String merchantId,
+    required String branchId,
+    required String productId,
+    required String uploadReference,
+  }) async => const ProductGallery(images: []);
+
+  @override
+  Future<ProductGallery> reorderProductGallery({
+    required String merchantId,
+    required String branchId,
+    required String productId,
+    required List<String> imageIds,
+  }) async => const ProductGallery(images: []);
+
+  @override
+  Future<ProductGallery> setProductGalleryCover({
+    required String merchantId,
+    required String branchId,
+    required String productId,
+    required String imageId,
+  }) async => const ProductGallery(images: []);
+
+  @override
+  Future<ProductGallery> deleteProductGalleryImage({
+    required String merchantId,
+    required String branchId,
+    required String productId,
+    required String imageId,
+  }) async => const ProductGallery(images: []);
+
+  @override
+  Future<Uint8List?> fetchProductGalleryImageBytes({
+    required String merchantId,
+    required String branchId,
+    required String productId,
+    required String imageId,
+  }) async => null;
+
+  @override
   Future<EvidenceUploadResult> uploadBranchCoverContent({
     required String merchantId,
     required String branchId,
@@ -1584,6 +1631,7 @@ class FakeMerchantApi implements MerchantClient {
   Future<List<MerchantNotificationItem>> listNotifications({
     int limit = 50,
     int offset = 0,
+    List<String>? typeFilter,
   }) async {
     if (notificationsHandler != null) return notificationsHandler!();
     return const [];

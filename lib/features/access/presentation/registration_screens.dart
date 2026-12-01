@@ -21,6 +21,7 @@ import 'package:speedygo_merchant_app/features/access/presentation/verification_
 import 'package:speedygo_merchant_app/features/auth/application/auth_infrastructure.dart';
 import 'package:speedygo_merchant_app/features/auth/application/session_controller.dart';
 import 'package:speedygo_merchant_app/features/orders/presentation/order_public_reference.dart';
+import 'package:speedygo_merchant_app/features/store/application/store_controllers.dart';
 
 class RegistrationHostScreen extends ConsumerStatefulWidget {
   const RegistrationHostScreen({super.key});
@@ -1287,14 +1288,12 @@ class _EstablishmentStepState extends ConsumerState<_EstablishmentStep> {
                   ),
                   const SizedBox(height: 12),
                   KeyedSubtree(
-                    key: const Key('merchant-reg-category-readonly'),
+                    key: const Key('merchant-reg-category-picker'),
                     child: _EstabSection(
                       icon: Icons.category_outlined,
                       title: AppStrings.regCategorySection,
-                      child: Text(
-                        AppStrings.regCategoryReadonly,
-                        style: Theme.of(context).textTheme.bodyMedium
-                            ?.copyWith(color: AppColors.onSurfaceVariant),
+                      child: _RegCommerceVerticalPicker(
+                        selectedId: reg.verticalIdDraft,
                       ),
                     ),
                   ),
@@ -2447,6 +2446,121 @@ class _RegAdminLocationFieldsState
               : (_communesLoading
                     ? AppStrings.loading
                     : AppStrings.adminLocationChoose),
+        ),
+      ],
+    );
+  }
+}
+
+/// M03 — selectable commerce vertical during establishment (before review).
+class _RegCommerceVerticalPicker extends ConsumerWidget {
+  const _RegCommerceVerticalPicker({required this.selectedId});
+
+  final String? selectedId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final verticals = ref.watch(commerceVerticalsProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          AppStrings.regCategoryHint,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: AppColors.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 12),
+        ...verticals.when(
+          loading: () => const [
+            Padding(
+              padding: EdgeInsets.symmetric(vertical: 16),
+              child: Center(child: CircularProgressIndicator()),
+            ),
+          ],
+          error: (_, _) => [
+            Text(
+              AppStrings.regCategoryLoadError,
+              key: const Key('merchant-reg-category-error'),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: AppColors.error,
+              ),
+            ),
+            TextButton(
+              onPressed: () => ref.invalidate(commerceVerticalsProvider),
+              child: const Text(AppStrings.retry),
+            ),
+          ],
+          data: (items) {
+            if (items.isEmpty) {
+              return [
+                Text(
+                  AppStrings.regCategoryLoadError,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                ),
+              ];
+            }
+            return [
+              for (final v in items)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Material(
+                    color: selectedId == v.id
+                        ? AppColors.primaryContainer
+                        : AppColors.surfaceContainerLowest,
+                    borderRadius: BorderRadius.circular(12),
+                    child: InkWell(
+                      key: Key('merchant-reg-category-${v.id}'),
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => ref
+                          .read(registrationControllerProvider.notifier)
+                          .selectCommerceVertical(id: v.id, name: v.name),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: selectedId == v.id
+                                ? AppColors.primary
+                                : AppColors.outlineVariant,
+                            width: selectedId == v.id ? 2 : 1,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                v.name,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: selectedId == v.id
+                                      ? AppColors.onPrimaryContainer
+                                      : AppColors.onSurface,
+                                ),
+                              ),
+                            ),
+                            Icon(
+                              selectedId == v.id
+                                  ? Icons.radio_button_checked
+                                  : Icons.radio_button_off,
+                              color: selectedId == v.id
+                                  ? AppColors.primary
+                                  : AppColors.outline,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ];
+          },
         ),
       ],
     );

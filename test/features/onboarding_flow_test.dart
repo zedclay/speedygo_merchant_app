@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:speedygo_merchant_app/app/app.dart';
 import 'package:speedygo_merchant_app/app/router/app_router.dart';
 import 'package:speedygo_merchant_app/core/constants/app_strings.dart';
-import 'package:speedygo_merchant_app/core/constants/merchant_assets.dart';
 import 'package:speedygo_merchant_app/core/navigation/app_routes.dart';
 import 'package:speedygo_merchant_app/core/storage/session_store.dart';
 import 'package:speedygo_merchant_app/features/access/data/models.dart';
@@ -48,12 +47,15 @@ void main() {
 
     expect(find.byKey(const Key('merchant-language')), findsOneWidget);
     await tester.tap(find.byKey(const Key('merchant-language-fr')));
+    await tester.tap(find.byKey(const Key('merchant-language-confirm')));
     await settle(tester);
 
     expect(find.byKey(const Key('merchant-onboarding')), findsOneWidget);
     expect(find.text(AppStrings.onboardingPage1Title), findsOneWidget);
-    expect(find.image(const AssetImage(MerchantAssets.onboardingReceive)),
-        findsOneWidget);
+    expect(
+      find.byKey(const Key('merchant-onboarding-lottie-0')),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byKey(const Key('merchant-onboarding-primary')));
     await settle(tester);
@@ -92,7 +94,8 @@ void main() {
       const Offset(-400, 0),
       1000,
     );
-    await tester.pumpAndSettle();
+    // Lottie controllers keep the tree "busy"; fixed-frame settle only.
+    await settle(tester, frames: 24);
     expect(find.text(AppStrings.onboardingPage2Title), findsOneWidget);
     expect(launch.onboardingSeen, isFalse);
     expect(find.text(AppStrings.phoneTitle), findsNothing);

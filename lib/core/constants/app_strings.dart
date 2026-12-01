@@ -8,18 +8,24 @@ class AppStrings {
   static const splashTagline = 'Votre commerce. Simplement.';
   static const splashLegacyTagline = 'Espace commerçant';
   static const onboardingSkip = 'Passer';
-  static const onboardingNext = 'Suivant';
+  static const onboardingNext = 'Continuer';
   static const onboardingStart = 'Commencer';
   static const onboardingHaveAccount = 'J’ai déjà un compte';
-  static const onboardingPage1Title = 'Recevez vos commandes';
+  static const onboardingPage1Title = 'Vos commandes.\nAu même endroit.';
   static const onboardingPage1Body =
-      'Retrouvez les nouvelles commandes et consultez leurs détails.';
-  static const onboardingPage2Title = 'Maîtrisez la préparation';
+      'Recevez les commandes de vos clients et retrouvez chaque détail en un coup d’œil.';
+  static const onboardingPage1Alt =
+      'Une boutique, une tablette Merchant et un nouveau ticket de commande.';
+  static const onboardingPage2Title = 'Préparez.\nC’est prêt !';
   static const onboardingPage2Body =
-      'Organisez la préparation et indiquez quand une commande est prête.';
-  static const onboardingPage3Title = 'Votre commerce, à portée de main';
+      'Acceptez la commande, préparez-la et indiquez quand elle est prête pour le retrait.';
+  static const onboardingPage2Alt =
+      'Une liste de préparation se coche près d’un plat, d’un minuteur et du sac SpeedyGo.';
+  static const onboardingPage3Title = 'Le livreur\nprend le relais.';
   static const onboardingPage3Body =
-      'Retrouvez votre catalogue, vos horaires et les informations de votre établissement.';
+      'Remettez la commande prête au livreur, puis suivez les étapes de la livraison.';
+  static const onboardingPage3Alt =
+      'Le commerçant remet le sac SpeedyGo à un livreur devant la boutique.';
   static const onboardingSaveFailed =
       'Impossible d’enregistrer l’introduction. Réessayez.';
   static const onboardingPageSemantics = 'Page d’introduction';
@@ -153,15 +159,30 @@ class AppStrings {
   static const homeActiveOrdersEmpty = 'Aucune commande active pour le moment.';
   static const homeTreatOrder = 'Traiter la commande';
   static const homeOpenOrder = 'Voir la commande';
+  /// READY card CTA — matches `merchant_operational_dashboard_french`.
+  static const homeReadyForPickup = 'Prête pour retrait';
+  static const homeAcceptHint = 'À accepter';
   static const homeVerificationTitle = 'Vérification à finaliser';
   static const homeVerificationBody =
       'Complétez votre dossier pour conserver l’accès complet à votre espace marchand.';
   static const homeKpiSales = 'Ventes';
   static const homeKpiOrders = 'Commandes';
   static const homeKpiOrdersUnit = 'terminées';
+  static const homeKpiAvgTime = 'Temps moyen';
+  static const homeKpiAvgTimeUnit = 'min';
   static const homeKpiCurrency = 'DZD';
   static const homeKpiUnavailable = '—';
   static String homeLastSync(String hhmm) => 'Dernière synchro : $hhmm';
+  static String homeLastSyncRelative(int minutesAgo) {
+    if (minutesAgo <= 0) return 'Dernière synchro : à l’instant';
+    if (minutesAgo == 1) return 'Dernière synchro : Il y a 1 min';
+    return 'Dernière synchro : Il y a $minutesAgo min';
+  }
+
+  /// Insight strip — no invented growth % (no contract); opens Reports.
+  static const homeInsightTitle = 'Bonne journée !';
+  static const homeInsightBody = 'Consultez vos performances du jour.';
+  static String homeReadySince(int minutes) => 'Depuis $minutes min';
   static const refresh = 'Actualiser';
   static const ordersEmpty = 'Aucune commande pour cet établissement.';
   static const ordersEmptyIncoming = 'Aucune nouvelle commande';
@@ -656,6 +677,18 @@ class AppStrings {
   static const catalogImageUploadError = 'Impossible d’envoyer l’image.';
   static const catalogImageBindPartial =
       'Produit enregistré, mais l’image n’a pas pu être liée. Réessayez.';
+  static const catalogGalleryTitle = 'Galerie photos';
+  static String catalogGalleryCount(int n, int max) => '$n / $max photos';
+  static const catalogGalleryAdd = 'Ajouter à la galerie';
+  static const catalogGalleryLimit = 'Limite de photos atteinte.';
+  static const catalogGalleryEmpty = 'Aucune photo dans la galerie.';
+  static const catalogGalleryCover = 'Couverture';
+  static const catalogGallerySetCover = 'Définir comme couverture';
+  static const catalogGalleryMoveEarlier = 'Avancer';
+  static const catalogGalleryMoveLater = 'Reculer';
+  static const catalogGalleryDelete = 'Supprimer la photo';
+  static const catalogGalleryError =
+      'Impossible de mettre à jour la galerie. Réessayez.';
   static const catalogImageRemoteUnavailable =
       'Aperçu de l’image non disponible actuellement.';
   static const catalogSaveError = catalogSaveRetryHint;
@@ -1043,6 +1076,7 @@ class AppStrings {
   static const storeProfileAddressSub = 'Téléphone, adresse et position GPS';
   static const storeProfileHours = 'Horaires d’ouverture';
   static const storeProfileHoursSub = 'Jours d’ouverture, pauses';
+  static const storeProfileHoursExceptions = 'Horaires exceptionnels';
   static const storeProfilePrep = 'Paramètres de préparation';
   static const storeProfileSettings = 'Paramètres du compte';
   static const storeProfileSettingsSub = 'Compte, préférences, déconnexion';
@@ -1324,6 +1358,17 @@ class AppStrings {
       'Push natif (APNs/FCM) non configuré : la permission iOS ne suffit pas.';
   static const notifSettingsSave = 'Enregistrer les paramètres';
   static const notifSettingsSaved = 'Paramètres enregistrés.';
+  // M05 — Account & Support notification filter pills and settings labels.
+  static const notificationsFilterAccount = 'Compte';
+  static const notificationsFilterSupport = 'Support';
+  static const notifSettingsAccountSection = 'ALERTES COMPTE';
+  static const notifSettingsAccountAlerts = 'Alertes de vérification du compte';
+  static const notifSettingsAccountAlertsSub =
+      'Mises à jour du statut de vérification de votre commerce.';
+  static const notifSettingsSupportSection = 'ALERTES SUPPORT';
+  static const notifSettingsSupportAlerts = 'Alertes de tickets de support';
+  static const notifSettingsSupportAlertsSub =
+      'Réponses et fermetures de tickets.';
   static const profileRole = 'Rôle';
   static const profileMerchant = 'Commerce';
   static const profileBranch = 'Établissement';
@@ -1347,6 +1392,17 @@ class AppStrings {
   static const settingsNotificationsOff = 'Désactivé';
   static const settingsSupportSection = 'Support';
   static const settingsHelpCenter = 'Centre d’aide';
+  static const settingsLanguageRow = 'Langue';
+  static const languageSettingsTitle = 'Langue';
+  static const languageSettingsChoose = 'Choisir la langue';
+  static const languageSettingsFrench = 'Français';
+  static const languageSettingsFrenchHint = 'Affichage de gauche à droite (LTR)';
+  static const languageSettingsArabic = 'العربية';
+  static const languageSettingsArabicHint = 'Affichage de droite à gauche (RTL)';
+  static const languageSettingsPreview = 'Aperçu du changement';
+  static const languageSettingsNote =
+      'Le changement de langue affecte uniquement l’interface de l’application. Vos données de catalogue (noms des produits, descriptions) restent dans leurs langues respectives.';
+  static const languageSettingsApply = 'Appliquer les modifications';
   static const logoutConnected = 'Connecté';
   static const logoutWarningTitle = 'Attention aux opérations en cours';
   static String logoutWarningBody({
@@ -1435,9 +1491,15 @@ class AppStrings {
   static const regBranchNameFrLabel = 'Nom de l’établissement';
   static const regCommerceContext = 'Commerce';
   static const regContactSection = 'Contact de l’établissement';
-  static const regCategorySection = 'Catégorie';
+  static const regCategorySection = 'Catégorie d’activité';
   static const regCategoryReadonly =
       'La catégorie sera attribuée après vérification.';
+  static const regCategoryHint =
+      'Choisissez la catégorie qui décrit le mieux votre activité. Elle est enregistrée avec votre dossier avant vérification.';
+  static const regCategoryRequired =
+      'Sélectionnez une catégorie d’activité avant de continuer.';
+  static const regCategoryLoadError =
+      'Impossible de charger les catégories. Réessayez.';
   static const regAddressSection = 'Adresse et emplacement';
   static const regAddressGuidance =
       'Saisissez l’adresse de votre établissement.';

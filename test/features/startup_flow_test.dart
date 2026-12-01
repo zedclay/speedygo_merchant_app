@@ -73,6 +73,14 @@ class ControllableLaunchStore implements LaunchStore {
     }
     onboardingSeen = true;
   }
+
+  @override
+  Future<void> resetOnboardingSeen() async {
+    if (failOnboardingWrites || failWrites) {
+      throw StateError('onboarding-write-failed');
+    }
+    onboardingSeen = false;
+  }
 }
 
 class DelayingLaunchStore implements LaunchStore {
@@ -101,6 +109,9 @@ class DelayingLaunchStore implements LaunchStore {
 
   @override
   Future<void> markOnboardingSeen() => inner.markOnboardingSeen();
+
+  @override
+  Future<void> resetOnboardingSeen() => inner.resetOnboardingSeen();
 }
 
 Future<void> pumpStartup(
@@ -184,6 +195,7 @@ void main() {
     await pumpStartup(tester, container);
 
     await tester.tap(find.byKey(const Key('merchant-language-fr')));
+    await tester.tap(find.byKey(const Key('merchant-language-confirm')));
     await settle(tester);
 
     expect(launch.languageSeen, isTrue);
@@ -207,6 +219,7 @@ void main() {
     await pumpStartup(tester, container);
 
     await tester.tap(find.byKey(const Key('merchant-language-ar')));
+    await tester.tap(find.byKey(const Key('merchant-language-confirm')));
     await settle(tester);
 
     expect(launch.locale, 'ar');
@@ -263,6 +276,7 @@ void main() {
     await pumpStartup(tester, container);
 
     await tester.tap(find.byKey(const Key('merchant-language-fr')));
+    await tester.tap(find.byKey(const Key('merchant-language-confirm')));
     await settle(tester);
 
     expect(find.byKey(const Key('merchant-language')), findsOneWidget);

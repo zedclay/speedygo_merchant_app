@@ -171,6 +171,7 @@ abstract class LaunchStore {
   Future<void> writeLocale(String locale);
   Future<bool> readOnboardingSeen();
   Future<void> markOnboardingSeen();
+  Future<void> resetOnboardingSeen();
 }
 
 class SecureLaunchStore implements LaunchStore {
@@ -207,6 +208,9 @@ class SecureLaunchStore implements LaunchStore {
   @override
   Future<void> markOnboardingSeen() =>
       _storage.write(key: _onboardingKey, value: '1');
+
+  @override
+  Future<void> resetOnboardingSeen() => _storage.delete(key: _onboardingKey);
 }
 
 class MemoryLaunchStore implements LaunchStore {
@@ -236,4 +240,7 @@ class MemoryLaunchStore implements LaunchStore {
 
   @override
   Future<void> markOnboardingSeen() async => onboardingSeen = true;
+
+  @override
+  Future<void> resetOnboardingSeen() async => onboardingSeen = false;
 }

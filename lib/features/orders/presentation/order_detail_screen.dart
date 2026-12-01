@@ -1309,6 +1309,32 @@ class _ItemRow extends StatelessWidget {
                     color: AppColors.onSurfaceVariant,
                   ),
                 ),
+              // C10: show kitchen note when present.
+              if (item.noteSnapshot != null) ...[
+                const SizedBox(height: 4),
+                Row(
+                  key: Key('order-item-note-row-${item.id}'),
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.notes_outlined,
+                      size: 14,
+                      color: AppColors.primary,
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        item.noteSnapshot!,
+                        key: Key('order-item-note-${item.id}'),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: AppColors.primary,
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),

@@ -10,6 +10,7 @@ analyzer:
     - ios/**
     - audit/**
     - tool/**
+    - integration_test/**
 
 linter:
   rules:

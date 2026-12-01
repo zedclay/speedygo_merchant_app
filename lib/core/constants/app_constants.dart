@@ -111,6 +111,12 @@ class ApiEndpoints {
     String branchId,
     String productId,
   ) => '/merchant/$merchantId/branches/$branchId/products/$productId/image';
+  /// C09 ordered gallery: GET/POST here, PUT `/order`, `/:imageId`, `/:imageId/cover`.
+  static String merchantProductGallery(
+    String merchantId,
+    String branchId,
+    String productId,
+  ) => '/merchant/$merchantId/branches/$branchId/products/$productId/images';
   static String merchantBranchCoverContent(
     String merchantId,
     String branchId,
