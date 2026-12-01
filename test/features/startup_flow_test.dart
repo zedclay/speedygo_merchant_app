@@ -73,6 +73,14 @@ class ControllableLaunchStore implements LaunchStore {
     }
     onboardingSeen = true;
   }
+
+  @override
+  Future<void> resetOnboardingSeen() async {
+    if (failOnboardingWrites || failWrites) {
+      throw StateError('onboarding-write-failed');
+    }
+    onboardingSeen = false;
+  }
 }
 
 class DelayingLaunchStore implements LaunchStore {
@@ -101,6 +109,9 @@ class DelayingLaunchStore implements LaunchStore {
 
   @override
   Future<void> markOnboardingSeen() => inner.markOnboardingSeen();
+
+  @override
+  Future<void> resetOnboardingSeen() => inner.resetOnboardingSeen();
 }
 
 Future<void> pumpStartup(
