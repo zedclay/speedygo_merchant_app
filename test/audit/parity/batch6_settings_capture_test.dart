@@ -397,18 +397,17 @@ void main() {
       }
     });
 
+    // Skipped: tip-only AppStrings.supportTopic*Prefix not on main lineage.
     testWidgets(
       'topic prefills an editable body; sent as body only',
       (tester) async {},
-      skip:
-          'Requires tip support topic body prefixes (AppStrings.supportTopic*Prefix)',
+      skip: true,
     );
 
     testWidgets(
       'topic prefix can be completed in place',
       (tester) async {},
-      skip:
-          'Requires tip support topic body prefixes (AppStrings.supportTopic*Prefix)',
+      skip: true,
     );
 
     testWidgets('ticket reply is sent and the field clears', (tester) async {
