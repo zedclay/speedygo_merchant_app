@@ -28,4 +28,5 @@ jobs:
       - name: Analyze under analysis_options.yaml
         run: dart analyze --fatal-warnings
       - name: Unit and widget tests
-        run: flutter test
+        # Exclude test/audit screenshot captures (hardcoded host paths on main).
+        run: flutter test test/features test/core test/widget_test.dart
