@@ -1194,6 +1194,7 @@ class FakeMerchantApi implements MerchantClient {
     required String merchantId,
     required String branchId,
     required String productId,
+    String? variant,
   }) async => null;
 
   @override
@@ -1281,6 +1282,7 @@ class FakeMerchantApi implements MerchantClient {
   Future<Uint8List?> fetchBranchCoverBytes({
     required String merchantId,
     required String branchId,
+    String? variant,
   }) async => null;
 
   /// In-memory branch logo: upload keeps bytes pending until bind.
@@ -1336,6 +1338,7 @@ class FakeMerchantApi implements MerchantClient {
   Future<Uint8List?> fetchBranchLogoBytes({
     required String merchantId,
     required String branchId,
+    String? variant,
   }) async => logoBytes;
 
   @override

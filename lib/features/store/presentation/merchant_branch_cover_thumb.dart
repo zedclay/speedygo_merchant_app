@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:speedygo_merchant_app/app/theme/app_theme.dart';
+import 'package:speedygo_merchant_app/core/media/merchant_media_byte_cache.dart';
 import 'package:speedygo_merchant_app/core/media/merchant_media_epoch.dart';
 import 'package:speedygo_merchant_app/features/access/application/access_controller.dart';
 import 'package:speedygo_merchant_app/features/auth/application/auth_infrastructure.dart';
@@ -20,6 +21,7 @@ class MerchantBranchCoverThumb extends ConsumerStatefulWidget {
     this.framed = true,
     this.placeholder,
     this.kind = MerchantBranchMediaKind.cover,
+    this.preferCardVariant = true,
   });
 
   final double size;
@@ -36,6 +38,8 @@ class MerchantBranchCoverThumb extends ConsumerStatefulWidget {
   /// Which bound branch media to stream.
   final MerchantBranchMediaKind kind;
 
+  final bool preferCardVariant;
+
   @override
   ConsumerState<MerchantBranchCoverThumb> createState() =>
       _MerchantBranchCoverThumbState();
@@ -48,6 +52,7 @@ class _MerchantBranchCoverThumbState
   var _failed = false;
   String? _branchId;
   int? _loadedEpoch;
+  String? _cacheKey;
 
   @override
   void initState() {
@@ -64,8 +69,19 @@ class _MerchantBranchCoverThumbState
       _bytes = null;
       _failed = false;
       _loadedEpoch = null;
+      _cacheKey = null;
       _load(force: true);
     }
+  }
+
+  String _key({
+    required String merchantId,
+    required String branchId,
+    required int epoch,
+  }) {
+    final kind = widget.kind == MerchantBranchMediaKind.logo ? 'logo' : 'cover';
+    final variant = widget.preferCardVariant ? 'card' : 'full';
+    return '$kind|$merchantId|$branchId|$variant|$epoch';
   }
 
   Future<void> _load({bool force = false}) async {
@@ -75,27 +91,57 @@ class _MerchantBranchCoverThumbState
     final membership = access.membership;
     final branch = access.selectedBranch;
     if (membership == null || branch == null) return;
+
+    final cache = ref.read(merchantMediaByteCacheProvider);
+    final key = _key(
+      merchantId: membership.merchantId,
+      branchId: branch.id,
+      epoch: epoch,
+    );
+    if (!force) {
+      final hit = cache[key];
+      if (hit != null) {
+        if (mounted) {
+          setState(() {
+            _bytes = hit;
+            _loading = false;
+            _failed = false;
+            _loadedEpoch = epoch;
+            _cacheKey = key;
+          });
+        }
+        return;
+      }
+    }
+
     setState(() {
       _loading = true;
       _failed = false;
     });
     try {
       final api = ref.read(merchantApiProvider);
+      final variant = widget.preferCardVariant ? 'card' : null;
       final bytes = widget.kind == MerchantBranchMediaKind.logo
           ? await api.fetchBranchLogoBytes(
               merchantId: membership.merchantId,
               branchId: branch.id,
+              variant: variant,
             )
           : await api.fetchBranchCoverBytes(
               merchantId: membership.merchantId,
               branchId: branch.id,
+              variant: variant,
             );
       if (!mounted) return;
+      if (bytes != null && bytes.isNotEmpty) {
+        cache[key] = bytes;
+      }
       setState(() {
         _bytes = bytes;
         _loading = false;
         _failed = false;
         _loadedEpoch = epoch;
+        _cacheKey = key;
       });
     } catch (_) {
       if (!mounted) return;
@@ -104,6 +150,7 @@ class _MerchantBranchCoverThumbState
         _loading = false;
         _failed = true;
         _loadedEpoch = epoch;
+        _cacheKey = key;
       });
     }
   }
@@ -117,6 +164,8 @@ class _MerchantBranchCoverThumbState
     });
     final width = widget.width ?? widget.size;
     final height = widget.height ?? widget.size;
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final decodeW = mediaDecodePx(width, dpr);
     return Container(
       width: width,
       height: height,
@@ -142,18 +191,24 @@ class _MerchantBranchCoverThumbState
       child: _bytes != null
           ? Image.memory(
               _bytes!,
-              key: ValueKey<int>(_bytes!.length ^ (_loadedEpoch ?? 0)),
+              key: ValueKey<String>(_cacheKey ?? 'branch-media'),
               fit: BoxFit.cover,
               width: width,
               height: height,
               gaplessPlayback: true,
+              cacheWidth: decodeW,
             )
           : _loading
-          ? const Center(
-              child: SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
+          ? ColoredBox(
+              color: widget.framed
+                  ? AppColors.surface
+                  : AppColors.surfaceContainerHigh,
+              child: const Center(
+                child: SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
               ),
             )
           : _failed
