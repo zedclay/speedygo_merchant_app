@@ -158,17 +158,24 @@ class _IncomingOrderQuickActionsState
       ),
       address: detail.deliveryAddress.addressText,
       branchName: ref.read(accessControllerProvider).selectedBranch?.name,
-      initialMinutes: drafts.minutes[_orderId],
+      initialMinutes: drafts.minutes[_orderId] ?? 25,
     );
     if (minutes == null || !mounted) return;
     drafts.minutes[_orderId] = minutes;
     await _withSpinner(
       () => ref
           .read(orderDetailControllerProvider(_orderId).notifier)
-          .accept(preparationMinutes: minutes),
+          .acceptAndStartPreparation(preparationMinutes: minutes),
     );
     if (!mounted) return;
-    _reportResult(messenger, AppStrings.orderQuickAccepted);
+    final state = ref.read(orderDetailControllerProvider(_orderId)).value;
+    final preparing = state?.order.fulfillmentStatus == 'PREPARING';
+    _reportResult(
+      messenger,
+      preparing
+          ? AppStrings.orderQuickAcceptedPreparing
+          : AppStrings.orderQuickAccepted,
+    );
   });
 
   Future<void> _reject() => _guarded(() async {
@@ -208,7 +215,7 @@ class _IncomingOrderQuickActionsState
                     height: 20,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Text(AppStrings.orderAccept),
+                : const Text(AppStrings.orderAcceptAndPrepare),
           ),
         ),
         const SizedBox(width: 8),

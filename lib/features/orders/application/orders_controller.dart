@@ -744,6 +744,174 @@ class OrderDetailController extends AsyncNotifier<OrderDetailState> {
     );
   }
 
+  /// Primary merchant intent: accept then start preparation in order.
+  ///
+  /// Not a server atomic transaction — each step uses the existing endpoint.
+  /// If accept succeeds and start-preparation fails, state stays ACCEPTED and
+  /// [OrderDetailState.actionError] explains prep recovery (do not re-accept).
+  Future<void> acceptAndStartPreparation({int? preparationMinutes}) async {
+    if (_inFlight) return;
+    _inFlight = true;
+    final current = state.value;
+    if (current != null) {
+      state = AsyncData(current.copyWith(mutating: true, clearError: true));
+    }
+    try {
+      final access = ref.read(accessControllerProvider);
+      final membership = access.membership;
+      if (membership == null) {
+        throw const ApiException(
+          'Commerce introuvable.',
+          code: 'MERCHANT_NOT_FOUND',
+        );
+      }
+      final scope = ref.read(merchantDataScopeProvider);
+      final api = ref.read(merchantApiProvider);
+      final merchantId = membership.merchantId;
+
+      MerchantOrderDetail accepted;
+      try {
+        accepted = await api.acceptOrder(
+          merchantId: merchantId,
+          orderId: orderId,
+          preparationMinutes: preparationMinutes,
+        );
+      } on ApiException catch (e) {
+        // Concurrent accept: continue to prep only when still ACCEPTED.
+        if (e.code != 'MERCHANT_ORDER_ALREADY_ACCEPTED') rethrow;
+        accepted = await api.getOrder(merchantId: merchantId, orderId: orderId);
+        if (accepted.fulfillmentStatus == 'PREPARING' ||
+            accepted.fulfillmentStatus == 'READY') {
+          if (!ref.mounted || ref.read(merchantDataScopeProvider) != scope) {
+            return;
+          }
+          await _applyDetail(accepted, merchantId: merchantId);
+          return;
+        }
+        if (accepted.fulfillmentStatus != 'ACCEPTED') {
+          rethrow;
+        }
+      }
+
+      if (!ref.mounted || ref.read(merchantDataScopeProvider) != scope) {
+        return;
+      }
+      // Show accepted state before prep attempt (authoritative accept ack).
+      await _applyDetail(accepted, merchantId: merchantId, mutating: true);
+
+      try {
+        final preparing = await api.startPreparation(
+          merchantId: merchantId,
+          orderId: orderId,
+        );
+        if (!ref.mounted || ref.read(merchantDataScopeProvider) != scope) {
+          return;
+        }
+        await _applyDetail(preparing, merchantId: merchantId);
+      } on AppException catch (e) {
+        if (!ref.mounted || ref.read(merchantDataScopeProvider) != scope) {
+          return;
+        }
+        // Reconcile — never claim PREPARING without server ack.
+        try {
+          final reconciled = await api.getOrder(
+            merchantId: merchantId,
+            orderId: orderId,
+          );
+          await _applyDetail(
+            reconciled,
+            merchantId: merchantId,
+            actionError: reconciled.fulfillmentStatus == 'ACCEPTED'
+                ? AppStrings.orderAcceptedPrepFailed(e.message)
+                : e.message,
+          );
+        } catch (_) {
+          await _applyDetail(
+            accepted,
+            merchantId: merchantId,
+            actionError: AppStrings.orderAcceptedPrepFailed(e.message),
+          );
+        }
+      }
+    } on NetworkException catch (e) {
+      await _reconcileAfterFailure(e.message, previous: current);
+    } on ApiException catch (e) {
+      await _reconcileAfterFailure(e.message, previous: current);
+    } catch (e, st) {
+      if (current != null) {
+        state = AsyncData(
+          current.copyWith(
+            mutating: false,
+            actionError: e is AppException ? e.message : e.toString(),
+          ),
+        );
+      } else {
+        state = AsyncError(e, st);
+      }
+    } finally {
+      _inFlight = false;
+    }
+  }
+
+  Future<void> _applyDetail(
+    MerchantOrderDetail updated, {
+    required String merchantId,
+    bool mutating = false,
+    String? actionError,
+  }) async {
+    MerchantDeliverySummary? delivery;
+    if (updated.fulfillmentStatus == 'READY') {
+      try {
+        delivery = await ref.read(merchantApiProvider).getOrderDelivery(
+              merchantId: merchantId,
+              orderId: updated.id,
+            );
+      } catch (_) {
+        delivery = null;
+      }
+    }
+    final handoffBundle = await _loadPickupHandoff(
+      api: ref.read(merchantApiProvider),
+      merchantId: merchantId,
+      orderId: updated.id,
+      delivery: delivery,
+    );
+    if (!ref.mounted) return;
+    state = AsyncData(
+      OrderDetailState(
+        order: updated,
+        delivery: delivery,
+        pickupHandoff: handoffBundle.handoff,
+        pickupHandoffError: handoffBundle.error,
+        mutating: mutating,
+        actionError: actionError,
+      ),
+    );
+    if (!mutating) {
+      ref.invalidate(ordersListControllerProvider);
+      ref.invalidate(homeOrderCountsProvider);
+      ref.invalidate(homeActiveOrdersProvider);
+    }
+  }
+
+  Future<void> _reconcileAfterFailure(
+    String message, {
+    OrderDetailState? previous,
+  }) async {
+    try {
+      final reconciled = await _fetch(orderId);
+      state = AsyncData(
+        reconciled.copyWith(mutating: false, actionError: message),
+      );
+    } catch (_) {
+      if (previous != null) {
+        state = AsyncData(
+          previous.copyWith(mutating: false, actionError: message),
+        );
+      }
+    }
+  }
+
   Future<void> updatePreparationEstimate({
     required int addMinutes,
     String? reason,

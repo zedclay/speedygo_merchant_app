@@ -246,6 +246,135 @@ void main() {
       expect(merchant.mutationCalls.last, 'accept:o-prep:25');
     });
 
+    test('acceptAndStartPreparation runs accept then start-prep', () async {
+      final detail = _detail(
+        id: 'o-combo',
+        branchId: 'b1',
+        status: 'CREATED',
+        fulfillment: 'PENDING_ACCEPTANCE',
+      );
+      final merchant = FakeMerchantApi(
+        meHandler: () async => MerchantMe(
+          merchantMembershipExists: true,
+          memberships: [
+            membership(branches: [branch('b1')]),
+          ],
+        ),
+      )..mutableDetail = detail;
+      final container = await _readyContainer(merchant);
+      addTearDown(container.dispose);
+
+      await container.read(orderDetailControllerProvider('o-combo').future);
+      await container
+          .read(orderDetailControllerProvider('o-combo').notifier)
+          .acceptAndStartPreparation(preparationMinutes: 20);
+      final state =
+          container.read(orderDetailControllerProvider('o-combo')).value!;
+      expect(state.order.fulfillmentStatus, 'PREPARING');
+      expect(state.order.status, 'ACTIVE');
+      expect(state.mutating, isFalse);
+      expect(state.actionError, isNull);
+      expect(merchant.mutationCalls, [
+        'accept:o-combo:20',
+        'start:o-combo',
+      ]);
+    });
+
+    test(
+      'acceptAndStartPreparation keeps ACCEPTED when prep fails',
+      () async {
+        final detail = _detail(
+          id: 'o-partial',
+          branchId: 'b1',
+          status: 'CREATED',
+          fulfillment: 'PENDING_ACCEPTANCE',
+        );
+        final merchant = FakeMerchantApi(
+          meHandler: () async => MerchantMe(
+            merchantMembershipExists: true,
+            memberships: [
+              membership(branches: [branch('b1')]),
+            ],
+          ),
+        )
+          ..mutableDetail = detail
+          ..startPrepThrows = true;
+        final container = await _readyContainer(merchant);
+        addTearDown(container.dispose);
+
+        await container
+            .read(orderDetailControllerProvider('o-partial').future);
+        await container
+            .read(orderDetailControllerProvider('o-partial').notifier)
+            .acceptAndStartPreparation(preparationMinutes: 15);
+        final state =
+            container.read(orderDetailControllerProvider('o-partial')).value!;
+        expect(state.order.fulfillmentStatus, 'ACCEPTED');
+        expect(state.order.status, 'CONFIRMED');
+        expect(state.actionError, contains('acceptée'));
+        expect(merchant.mutationCalls, [
+          'accept:o-partial:15',
+          'start:o-partial',
+        ]);
+        expect(merchant.acceptCalls, 1);
+
+        merchant.startPrepThrows = false;
+        await container
+            .read(orderDetailControllerProvider('o-partial').notifier)
+            .startPreparation();
+        final recovered =
+            container.read(orderDetailControllerProvider('o-partial')).value!;
+        expect(recovered.order.fulfillmentStatus, 'PREPARING');
+        expect(merchant.acceptCalls, 1);
+      },
+    );
+
+    test(
+      'acceptAndStartPreparation ignores duplicate accept then starts prep',
+      () async {
+        final detail = _detail(
+          id: 'o-dup',
+          branchId: 'b1',
+          status: 'CREATED',
+          fulfillment: 'PENDING_ACCEPTANCE',
+        );
+        final merchant = FakeMerchantApi(
+          meHandler: () async => MerchantMe(
+            merchantMembershipExists: true,
+            memberships: [
+              membership(branches: [branch('b1')]),
+            ],
+          ),
+        )..mutableDetail = detail;
+        final container = await _readyContainer(merchant);
+        addTearDown(container.dispose);
+
+        await container.read(orderDetailControllerProvider('o-dup').future);
+        await container
+            .read(orderDetailControllerProvider('o-dup').notifier)
+            .accept(preparationMinutes: 10);
+        expect(
+          container
+              .read(orderDetailControllerProvider('o-dup'))
+              .value!
+              .order
+              .fulfillmentStatus,
+          'ACCEPTED',
+        );
+
+        merchant.acceptThrowsConflict = true;
+        await container
+            .read(orderDetailControllerProvider('o-dup').notifier)
+            .acceptAndStartPreparation(preparationMinutes: 10);
+        final state =
+            container.read(orderDetailControllerProvider('o-dup')).value!;
+        expect(state.order.fulfillmentStatus, 'PREPARING');
+        expect(merchant.mutationCalls.where((c) => c.startsWith('start:')), [
+          'start:o-dup',
+        ]);
+      },
+    );
+
     test('updatePreparationEstimate bumps version and readyAt', () async {
       final readyAt = DateTime.now()
           .toUtc()

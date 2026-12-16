@@ -11,7 +11,6 @@ import 'package:speedygo_merchant_app/core/widgets/merchant_ui.dart';
 import 'package:speedygo_merchant_app/features/access/application/access_controller.dart';
 import 'package:speedygo_merchant_app/features/orders/application/orders_controller.dart';
 import 'package:speedygo_merchant_app/features/orders/data/order_models.dart';
-import 'package:speedygo_merchant_app/features/orders/presentation/mark_ready_confirm_screen.dart';
 import 'package:speedygo_merchant_app/features/orders/presentation/orders_screen.dart';
 import 'package:speedygo_merchant_app/features/orders/presentation/order_public_reference.dart';
 import 'package:speedygo_merchant_app/features/orders/presentation/prep_time_clock.dart';
@@ -31,6 +30,8 @@ class OrderDetailScreen extends ConsumerStatefulWidget {
 
 class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
   final _rejectController = TextEditingController();
+  /// Inline prep default (25 min) — adjusted without a separate wizard.
+  int _prepMinutes = 25;
 
   @override
   void dispose() {
@@ -359,12 +360,17 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                   _StickyActions(
                     actions: actions,
                     mutating: state.mutating,
+                    prepMinutes: _prepMinutes,
+                    onPrepMinutesChanged: (m) =>
+                        setState(() => _prepMinutes = m),
                     onUpdatePrep: canUpdatePrep && !state.mutating
                         ? () => _showUpdatePrepSheet(context, order)
                         : null,
                     showUpdatePrep: canUpdatePrep,
                     supportOrderId: footerSupport ? order.id : null,
-                    onAccept: () => _acceptWithPrep(context, order),
+                    onAcceptAndPrepare: () =>
+                        _acceptAndPrepare(context, order),
+                    onAcceptOnly: () => _acceptOnly(context, order),
                     onReject: () => _showRejectSheet(context),
                     onStartPrep: () => ref
                         .read(
@@ -372,7 +378,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                               .notifier,
                         )
                         .startPreparation(),
-                    onMarkReady: () => _confirmAndMarkReady(context, order),
+                    onMarkReady: () => _markReady(context, order),
                   ),
               ],
             );
@@ -389,36 +395,54 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     return null;
   }
 
-  Future<void> _confirmAndMarkReady(
+  Future<void> _markReady(
     BuildContext context,
     MerchantOrderDetail order,
   ) async {
-    final confirmed = await confirmMarkReady(context, order);
-    if (!confirmed || !mounted) return;
+    // Packing list is already on the detail body — no extra confirm screen.
     await ref
         .read(orderDetailControllerProvider(widget.orderId).notifier)
         .markReady();
   }
 
-  Future<void> _acceptWithPrep(
+  Future<void> _acceptAndPrepare(
     BuildContext context,
     MerchantOrderDetail order,
   ) async {
-    final minutes = await showAcceptPreparationSheet(
-      context,
-      publicReference: order.publicReference,
-      itemCount: order.items.fold<int>(0, (sum, i) => sum + i.quantity),
-      customerName: order.customerFullName,
-      merchandise: MoneyFormat.dzdOrEmpty(
-        order.financial.grossMerchandiseSubtotalMinor,
-      ).nullIfEmpty,
-      address: order.deliveryAddress.addressText,
-      branchName: ref.read(accessControllerProvider).selectedBranch?.name,
-    );
-    if (minutes == null || !mounted) return;
+    final minutes = _prepMinutes;
+    if (minutes < prepCustomMinMinutes || minutes > prepCustomMaxMinutes) {
+      // No valid default — request minutes (do not invent a duration).
+      final chosen = await showAcceptPreparationSheet(
+        context,
+        publicReference: order.publicReference,
+        itemCount: order.items.fold<int>(0, (sum, i) => sum + i.quantity),
+        customerName: order.customerFullName,
+        merchandise: MoneyFormat.dzdOrEmpty(
+          order.financial.grossMerchandiseSubtotalMinor,
+        ).nullIfEmpty,
+        address: order.deliveryAddress.addressText,
+        branchName: ref.read(accessControllerProvider).selectedBranch?.name,
+        initialMinutes: minutes,
+      );
+      if (chosen == null || !mounted) return;
+      setState(() => _prepMinutes = chosen);
+      await ref
+          .read(orderDetailControllerProvider(widget.orderId).notifier)
+          .acceptAndStartPreparation(preparationMinutes: chosen);
+      return;
+    }
     await ref
         .read(orderDetailControllerProvider(widget.orderId).notifier)
-        .accept(preparationMinutes: minutes);
+        .acceptAndStartPreparation(preparationMinutes: minutes);
+  }
+
+  Future<void> _acceptOnly(
+    BuildContext context,
+    MerchantOrderDetail order,
+  ) async {
+    await ref
+        .read(orderDetailControllerProvider(widget.orderId).notifier)
+        .accept(preparationMinutes: _prepMinutes);
   }
 
   Future<void> _showUpdatePrepSheet(
@@ -2332,7 +2356,10 @@ class _StickyActions extends StatelessWidget {
   const _StickyActions({
     required this.actions,
     required this.mutating,
-    required this.onAccept,
+    required this.prepMinutes,
+    required this.onPrepMinutesChanged,
+    required this.onAcceptAndPrepare,
+    required this.onAcceptOnly,
     required this.onReject,
     required this.onStartPrep,
     required this.onMarkReady,
@@ -2343,10 +2370,13 @@ class _StickyActions extends StatelessWidget {
 
   final List<MerchantOrderAction> actions;
   final bool mutating;
+  final int prepMinutes;
+  final ValueChanged<int> onPrepMinutesChanged;
   final VoidCallback? onUpdatePrep;
   final bool showUpdatePrep;
   final String? supportOrderId;
-  final VoidCallback onAccept;
+  final VoidCallback onAcceptAndPrepare;
+  final VoidCallback onAcceptOnly;
   final VoidCallback onReject;
   final VoidCallback onStartPrep;
   final VoidCallback onMarkReady;
@@ -2391,16 +2421,19 @@ class _StickyActions extends StatelessWidget {
               if (dualIncoming)
                 _IncomingActionRow(
                   mutating: mutating,
-                  onAccept: onAccept,
+                  prepMinutes: prepMinutes,
+                  onPrepMinutesChanged: onPrepMinutesChanged,
+                  onAcceptAndPrepare: onAcceptAndPrepare,
+                  onAcceptOnly: onAcceptOnly,
                   onReject: onReject,
                 )
               else ...[
                 if (hasAccept)
                   MerchantPrimaryButton(
                     key: const Key('order-accept'),
-                    label: AppStrings.orderChoosePrepTime,
+                    label: AppStrings.orderAcceptAndPrepare,
                     loading: mutating,
-                    onPressed: mutating ? null : onAccept,
+                    onPressed: mutating ? null : onAcceptAndPrepare,
                   ),
                 if (hasReject) ...[
                   if (hasAccept) const SizedBox(height: 8),
@@ -2506,65 +2539,81 @@ class _SecondaryActionRow extends StatelessWidget {
 class _IncomingActionRow extends StatelessWidget {
   const _IncomingActionRow({
     required this.mutating,
-    required this.onAccept,
+    required this.prepMinutes,
+    required this.onPrepMinutesChanged,
+    required this.onAcceptAndPrepare,
+    required this.onAcceptOnly,
     required this.onReject,
   });
 
   final bool mutating;
-  final VoidCallback onAccept;
+  final int prepMinutes;
+  final ValueChanged<int> onPrepMinutesChanged;
+  final VoidCallback onAcceptAndPrepare;
+  final VoidCallback onAcceptOnly;
   final VoidCallback onReject;
 
   @override
   Widget build(BuildContext context) {
-    final scale = MediaQuery.textScalerOf(context).scale(1);
-    // Stack vertically when text is enlarged so labels stay readable.
-    if (scale >= 1.25) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          MerchantPrimaryButton(
-            key: const Key('order-accept'),
-            label: AppStrings.orderChoosePrepTime,
-            loading: mutating,
-            onPressed: mutating ? null : onAccept,
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton(
-            key: const Key('order-reject'),
-            onPressed: mutating ? null : onReject,
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size.fromHeight(48),
-              foregroundColor: AppColors.error,
-              side: const BorderSide(color: AppColors.error),
-            ),
-            child: const Text(AppStrings.orderReject),
-          ),
-        ],
-      );
-    }
-    return Row(
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
-          child: OutlinedButton(
-            key: const Key('order-reject'),
-            onPressed: mutating ? null : onReject,
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size.fromHeight(48),
-              foregroundColor: AppColors.error,
-              side: const BorderSide(color: AppColors.error),
-            ),
-            child: const Text(AppStrings.orderReject),
+        Text(
+          AppStrings.orderPrepTimeInline,
+          key: const Key('order-prep-inline-label'),
+          style: theme.textTheme.labelLarge?.copyWith(
+            fontWeight: FontWeight.w700,
           ),
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          flex: 2,
-          child: MerchantPrimaryButton(
-            key: const Key('order-accept'),
-            label: AppStrings.orderChoosePrepTime,
-            loading: mutating,
-            onPressed: mutating ? null : onAccept,
-          ),
+        const SizedBox(height: 8),
+        Wrap(
+          key: const Key('order-prep-inline-chips'),
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final m in prepMinutePresets)
+              ChoiceChip(
+                key: Key('order-prep-chip-$m'),
+                label: Text(AppStrings.prepMinutesLabel(m)),
+                selected: prepMinutes == m,
+                onSelected: mutating
+                    ? null
+                    : (_) => onPrepMinutesChanged(m),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        MerchantPrimaryButton(
+          key: const Key('order-accept'),
+          label: AppStrings.orderAcceptAndPrepare,
+          loading: mutating,
+          onPressed: mutating ? null : onAcceptAndPrepare,
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: TextButton(
+                key: const Key('order-accept-only'),
+                onPressed: mutating ? null : onAcceptOnly,
+                child: const Text(AppStrings.orderAcceptOnly),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton(
+                key: const Key('order-reject'),
+                onPressed: mutating ? null : onReject,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                  foregroundColor: AppColors.error,
+                  side: const BorderSide(color: AppColors.error),
+                ),
+                child: const Text(AppStrings.orderReject),
+              ),
+            ),
+          ],
         ),
       ],
     );

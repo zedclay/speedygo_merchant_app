@@ -203,6 +203,8 @@ class FakeMerchantApi implements MerchantClient {
   int acceptCalls = 0;
   bool acceptThrowsNetwork = false;
   bool acceptThrowsConflict = false;
+  bool startPrepThrows = false;
+  String? startPrepErrorCode;
 
   @override
   Future<MerchantMe> me() async {
@@ -576,6 +578,13 @@ class FakeMerchantApi implements MerchantClient {
     required String orderId,
   }) async {
     mutationCalls.add('start:$orderId');
+    if (startPrepThrows) {
+      throw ApiException(
+        'prep failed',
+        code: startPrepErrorCode ?? 'MERCHANT_ORDER_INVALID_TRANSITION',
+        statusCode: 409,
+      );
+    }
     final current = await getOrder(merchantId: merchantId, orderId: orderId);
     mutableDetail = MerchantOrderDetail(
       id: current.id,

@@ -312,7 +312,7 @@ class _AcceptPrepSheetState extends State<_AcceptPrepSheet> {
                       ? null
                       : () => Navigator.pop(context, _value),
                   icon: const Icon(Icons.check_circle),
-                  label: const Text(AppStrings.prepConfirmAccept),
+                  label: const Text(AppStrings.prepConfirmAcceptAndPrepare),
                 ),
               ),
               const SizedBox(height: 8),
