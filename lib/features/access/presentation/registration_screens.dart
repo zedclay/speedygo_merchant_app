@@ -719,7 +719,7 @@ class _DocumentsStep extends ConsumerWidget {
                         local: local,
                         issueMessages: issues,
                         busy: reg.busy,
-                        onPick: () => _pickAndUpload(ref, item.type),
+                        onPick: () => _pickAndUpload(context, ref, item.type),
                       ),
                     );
                   }),
@@ -796,10 +796,18 @@ class _DocumentsStep extends ConsumerWidget {
     );
   }
 
-  Future<void> _pickAndUpload(WidgetRef ref, String type) async {
+  Future<void> _pickAndUpload(
+    BuildContext context,
+    WidgetRef ref,
+    String type,
+  ) async {
     final notifier = ref.read(registrationControllerProvider.notifier);
     try {
-      final picked = await ref.read(evidenceFilePickerProvider).pickEvidence();
+      final source = await showEvidenceCaptureSheet(context);
+      if (source == null || !context.mounted) return;
+      final picked = await ref
+          .read(evidenceFilePickerProvider)
+          .pickEvidenceFrom(source);
       if (picked == null) return;
       final name = picked.filename;
       final lower = name.toLowerCase();

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:speedygo_merchant_app/core/constants/app_constants.dart';
 import 'package:speedygo_merchant_app/core/constants/app_strings.dart';
 import 'package:speedygo_merchant_app/core/errors/app_exception.dart';
+import 'package:speedygo_merchant_app/core/media/merchant_media_byte_cache.dart';
 import 'package:speedygo_merchant_app/core/storage/session_store.dart';
 import 'package:speedygo_merchant_app/core/utils/phone_input.dart';
 import 'package:speedygo_merchant_app/features/auth/application/auth_infrastructure.dart';
@@ -293,6 +294,7 @@ class SessionController extends Notifier<SessionState> {
     final generation = state.generation + 1;
     ref.read(tokenCacheProvider).current = null;
     ref.read(sessionEpochProvider).value = generation;
+    ref.read(merchantMediaByteCacheProvider).clear();
     await _store.clear();
     await _context.clear();
     // Session is gone (expired/revoked): the server token cannot be deleted

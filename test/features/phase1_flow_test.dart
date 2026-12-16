@@ -202,7 +202,11 @@ class FakeMerchantApi implements MerchantClient {
   MerchantOrderDetail? mutableDetail;
   int acceptCalls = 0;
   bool acceptThrowsNetwork = false;
+  /// Mutate then throw — models a committed write whose HTTP response is lost.
+  bool acceptThrowsNetworkAfterCommit = false;
   bool acceptThrowsConflict = false;
+  bool startPrepThrows = false;
+  String? startPrepErrorCode;
 
   @override
   Future<MerchantMe> me() async {
@@ -465,6 +469,12 @@ class FakeMerchantApi implements MerchantClient {
       deliveryAddress: current.deliveryAddress,
       statusHistory: current.statusHistory,
     );
+    if (acceptThrowsNetworkAfterCommit) {
+      throw const NetworkException(
+        'response lost',
+        code: 'NETWORK',
+      );
+    }
     return mutableDetail!;
   }
 
@@ -576,6 +586,13 @@ class FakeMerchantApi implements MerchantClient {
     required String orderId,
   }) async {
     mutationCalls.add('start:$orderId');
+    if (startPrepThrows) {
+      throw ApiException(
+        'prep failed',
+        code: startPrepErrorCode ?? 'MERCHANT_ORDER_INVALID_TRANSITION',
+        statusCode: 409,
+      );
+    }
     final current = await getOrder(merchantId: merchantId, orderId: orderId);
     mutableDetail = MerchantOrderDetail(
       id: current.id,
@@ -1177,6 +1194,7 @@ class FakeMerchantApi implements MerchantClient {
     required String merchantId,
     required String branchId,
     required String productId,
+    String? variant,
   }) async => null;
 
   @override
@@ -1264,6 +1282,7 @@ class FakeMerchantApi implements MerchantClient {
   Future<Uint8List?> fetchBranchCoverBytes({
     required String merchantId,
     required String branchId,
+    String? variant,
   }) async => null;
 
   /// In-memory branch logo: upload keeps bytes pending until bind.
@@ -1319,6 +1338,7 @@ class FakeMerchantApi implements MerchantClient {
   Future<Uint8List?> fetchBranchLogoBytes({
     required String merchantId,
     required String branchId,
+    String? variant,
   }) async => logoBytes;
 
   @override

@@ -1,7 +1,13 @@
+import 'dart:developer' as developer;
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show MissingPluginException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:speedygo_merchant_app/app/theme/app_theme.dart';
+import 'package:speedygo_merchant_app/core/constants/app_strings.dart';
 
 /// Result of an evidence file selection (UI or test fixture).
 class EvidencePickedFile {
@@ -11,23 +17,151 @@ class EvidencePickedFile {
   final Uint8List bytes;
 }
 
-/// Abstraction over [FilePicker] so integration/acceptance tests can inject
-/// labeled fixture documents without native pickers.
+/// How the merchant captures a registration document.
+enum EvidenceCaptureSource {
+  camera,
+  gallery,
+  files,
+}
+
+/// Abstraction over camera / gallery / Files so tests can inject fixtures.
 abstract class EvidenceFilePicker {
+  /// Legacy entry used by fixtures — prefers files when no chooser is shown.
   Future<EvidencePickedFile?> pickEvidence();
+
+  Future<EvidencePickedFile?> pickEvidenceFrom(EvidenceCaptureSource source);
+}
+
+/// Professional chooser: take a photo, pick from gallery, or choose a PDF/image file.
+Future<EvidenceCaptureSource?> showEvidenceCaptureSheet(
+  BuildContext context,
+) {
+  return showModalBottomSheet<EvidenceCaptureSource>(
+    context: context,
+    showDragHandle: true,
+    backgroundColor: AppColors.surface,
+    builder: (ctx) {
+      final theme = Theme.of(ctx);
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: Text(
+                  AppStrings.regCaptureTitle,
+                  key: const Key('merchant-evidence-capture-title'),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Text(
+                  AppStrings.regCaptureSubtitle,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              ListTile(
+                key: const Key('merchant-evidence-capture-camera'),
+                leading: const Icon(Icons.photo_camera_outlined),
+                title: const Text(AppStrings.regCaptureCamera),
+                subtitle: const Text(AppStrings.regCaptureCameraHint),
+                onTap: () => Navigator.pop(ctx, EvidenceCaptureSource.camera),
+              ),
+              ListTile(
+                key: const Key('merchant-evidence-capture-gallery'),
+                leading: const Icon(Icons.photo_library_outlined),
+                title: const Text(AppStrings.regCaptureGallery),
+                subtitle: const Text(AppStrings.regCaptureGalleryHint),
+                onTap: () => Navigator.pop(ctx, EvidenceCaptureSource.gallery),
+              ),
+              ListTile(
+                key: const Key('merchant-evidence-capture-files'),
+                leading: const Icon(Icons.upload_file_outlined),
+                title: const Text(AppStrings.regCaptureFiles),
+                subtitle: const Text(AppStrings.regCaptureFilesHint),
+                onTap: () => Navigator.pop(ctx, EvidenceCaptureSource.files),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
 }
 
 class PlatformEvidenceFilePicker implements EvidenceFilePicker {
+  PlatformEvidenceFilePicker({ImagePicker? imagePicker})
+      : _images = imagePicker ?? ImagePicker();
+
+  final ImagePicker _images;
+
+  static const _allowedExtensions = ['pdf', 'png', 'jpg', 'jpeg'];
+
   @override
-  Future<EvidencePickedFile?> pickEvidence() async {
-    final files = await FilePicker.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: const ['pdf', 'png', 'jpg', 'jpeg'],
-    );
-    if (files.isEmpty) return null;
-    final file = files.first;
-    final bytes = await file.readAsBytes();
-    return EvidencePickedFile(filename: file.name, bytes: bytes);
+  Future<EvidencePickedFile?> pickEvidence() =>
+      pickEvidenceFrom(EvidenceCaptureSource.files);
+
+  @override
+  Future<EvidencePickedFile?> pickEvidenceFrom(
+    EvidenceCaptureSource source,
+  ) async {
+    switch (source) {
+      case EvidenceCaptureSource.camera:
+        return _pickImage(ImageSource.camera);
+      case EvidenceCaptureSource.gallery:
+        return _pickImage(ImageSource.gallery);
+      case EvidenceCaptureSource.files:
+        return _pickFiles();
+    }
+  }
+
+  Future<EvidencePickedFile?> _pickImage(ImageSource source) async {
+    try {
+      final shot = await _images.pickImage(
+        source: source,
+        imageQuality: 92,
+        maxWidth: 2400,
+        requestFullMetadata: false,
+      );
+      if (shot == null) return null;
+      final bytes = await shot.readAsBytes();
+      if (bytes.isEmpty) return null;
+      final name = shot.name.isNotEmpty
+          ? shot.name
+          : 'document_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      return EvidencePickedFile(filename: name, bytes: bytes);
+    } on MissingPluginException catch (e) {
+      developer.log('image_picker missing: $e', name: 'EvidenceFilePicker');
+      rethrow;
+    }
+  }
+
+  Future<EvidencePickedFile?> _pickFiles() async {
+    try {
+      final files = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: _allowedExtensions,
+      );
+      if (files.isEmpty) return null;
+      final file = files.first;
+      final bytes = await file.readAsBytes();
+      if (bytes.isEmpty) return null;
+      final filename = file.name.isNotEmpty
+          ? file.name
+          : 'document_${DateTime.now().millisecondsSinceEpoch}.bin';
+      return EvidencePickedFile(filename: filename, bytes: bytes);
+    } on MissingPluginException catch (e) {
+      developer.log('file_picker missing: $e', name: 'EvidenceFilePicker');
+      rethrow;
+    }
   }
 }
 
@@ -122,6 +256,12 @@ class AcceptanceFixtureEvidenceFilePicker implements EvidenceFilePicker {
       bytes: fixturePngBytes,
     );
   }
+
+  @override
+  Future<EvidencePickedFile?> pickEvidenceFrom(
+    EvidenceCaptureSource source,
+  ) =>
+      pickEvidence();
 }
 
 final evidenceFilePickerProvider = Provider<EvidenceFilePicker>((ref) {

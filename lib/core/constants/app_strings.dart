@@ -354,7 +354,10 @@ class AppStrings {
   static const orderFinanceDeliveryFeeDisclaimer =
       'Les frais de livraison ne sont pas un revenu commerçant.';
   static const orderAccept = 'Accepter';
+  static const orderAcceptAndPrepare = 'Accepter et préparer';
+  static const orderAcceptOnly = 'Accepter sans démarrer';
   static const orderChoosePrepTime = 'Choisir le temps de préparation';
+  static const orderPrepTimeInline = 'Temps de préparation';
   static const orderReject = 'Refuser';
   static const orderRejectTitle = 'Refuser la commande';
   static const orderRejectHint =
@@ -367,7 +370,10 @@ class AppStrings {
   static const orderQuickCheckFailed =
       'Impossible de vérifier la commande. Réessayez.';
   static const orderQuickAccepted = 'Commande acceptée.';
+  static const orderQuickAcceptedPreparing = 'Commande acceptée — préparation démarrée.';
   static const orderQuickRejected = 'Commande refusée.';
+  static String orderAcceptedPrepFailed(String detail) =>
+      'Commande acceptée. La préparation n’a pas démarré : $detail. Reprenez « Démarrer la préparation ».';
   static const prepAcceptTitle = 'Accepter la commande';
   static const prepEstimatedTitle = 'Temps de préparation estimé';
   static String prepSelectHint(int itemCount) {
@@ -379,6 +385,7 @@ class AppStrings {
 
   static String prepMinutesLabel(int minutes) => '$minutes min';
   static const prepConfirmAccept = 'Confirmer et accepter';
+  static const prepConfirmAcceptAndPrepare = 'Accepter et préparer';
   static const prepCustomTime = 'Temps personnalisé';
   static const prepCustomEntry = 'Saisie personnalisée';
   static String prepCustomRange(int min, int max) =>
@@ -434,11 +441,11 @@ class AppStrings {
   static const prepReasonOther = 'Autre raison';
   static const prepUpdateConfirm = 'Mettre à jour';
   static const orderStartPreparation = 'Démarrer la préparation';
-  static const orderMarkReady = 'Marquer comme prête';
+  static const orderMarkReady = 'Commande prête';
   static const markReadyPackingTitle = 'Liste de colisage';
   static const markReadyPackingHint =
       'Vérifiez que tous les éléments de la commande sont bien emballés avant de la marquer prête.';
-  static const markReadyConfirm = 'Confirmer et marquer prête';
+  static const markReadyConfirm = 'Commande prête';
   static const orderReadyWaitingDelivery =
       'En attente de prise en charge pour la livraison.';
   static const orderDeliveryStatusTitle = 'Livraison';
@@ -1481,9 +1488,18 @@ class AppStrings {
   static const regFileTypeUnsupported =
       'Format non accepté. Utilisez PDF, JPEG ou PNG.';
   static const regPickerUnavailable =
-      'Impossible d’ouvrir le sélecteur de fichiers. Réessayez après avoir relancé l’application.';
+      'Impossible d’ouvrir le sélecteur. Réessayez après avoir relancé l’application.';
   static const regPickDocument = 'Ajouter';
   static const regReplaceDocument = 'Remplacer';
+  static const regCaptureTitle = 'Ajouter un document';
+  static const regCaptureSubtitle =
+      'Photo nette du document, ou fichier PDF / image.';
+  static const regCaptureCamera = 'Prendre une photo';
+  static const regCaptureCameraHint = 'Utilisez l’appareil photo du téléphone';
+  static const regCaptureGallery = 'Choisir dans la galerie';
+  static const regCaptureGalleryHint = 'Image déjà enregistrée sur l’appareil';
+  static const regCaptureFiles = 'Choisir un fichier';
+  static const regCaptureFilesHint = 'PDF, JPEG ou PNG depuis Fichiers';
   static const regEstablishmentTitle = 'Détails de l’établissement';
   static const regEstablishmentBody =
       'Renseignez les informations de votre établissement.';
