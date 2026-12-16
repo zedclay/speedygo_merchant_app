@@ -429,6 +429,7 @@ abstract class MerchantClient {
     required String merchantId,
     required String branchId,
     required String productId,
+    String? variant,
   });
   Future<ProductGallery> listProductGallery({
     required String merchantId,
@@ -484,6 +485,7 @@ abstract class MerchantClient {
   Future<Uint8List?> fetchBranchCoverBytes({
     required String merchantId,
     required String branchId,
+    String? variant,
   });
   Future<EvidenceUploadResult> uploadBranchLogoContent({
     required String merchantId,
@@ -506,6 +508,7 @@ abstract class MerchantClient {
   Future<Uint8List?> fetchBranchLogoBytes({
     required String merchantId,
     required String branchId,
+    String? variant,
   });
   Future<MerchantRatingSummary> ratingsSummary({required String merchantId});
   Future<List<MerchantSettlementSummary>> listSettlements({
@@ -1742,10 +1745,14 @@ class MerchantApi implements MerchantClient {
     required String merchantId,
     required String branchId,
     required String productId,
+    String? variant,
   }) async {
     try {
       final response = await _dio.get<dynamic>(
         ApiEndpoints.merchantProductImage(merchantId, branchId, productId),
+        queryParameters: {
+          if (variant != null && variant.isNotEmpty) 'variant': variant,
+        },
         options: Options(responseType: ResponseType.bytes),
       );
       return _bytesFromResponse(response.data);
@@ -1923,10 +1930,14 @@ class MerchantApi implements MerchantClient {
   Future<Uint8List?> fetchBranchCoverBytes({
     required String merchantId,
     required String branchId,
+    String? variant,
   }) async {
     try {
       final response = await _dio.get<dynamic>(
         ApiEndpoints.merchantBranchCover(merchantId, branchId),
+        queryParameters: {
+          if (variant != null && variant.isNotEmpty) 'variant': variant,
+        },
         options: Options(responseType: ResponseType.bytes),
       );
       return _bytesFromResponse(response.data);
@@ -2009,10 +2020,14 @@ class MerchantApi implements MerchantClient {
   Future<Uint8List?> fetchBranchLogoBytes({
     required String merchantId,
     required String branchId,
+    String? variant,
   }) async {
     try {
       final response = await _dio.get<dynamic>(
         ApiEndpoints.merchantBranchLogo(merchantId, branchId),
+        queryParameters: {
+          if (variant != null && variant.isNotEmpty) 'variant': variant,
+        },
         options: Options(responseType: ResponseType.bytes),
       );
       return _bytesFromResponse(response.data);
