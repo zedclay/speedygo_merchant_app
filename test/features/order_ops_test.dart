@@ -611,6 +611,167 @@ void main() {
       expect(state.mutating, isFalse);
     });
 
+    test(
+      'H: lost response after committed accept reconciles to ACCEPTED',
+      () async {
+        final detail = _detail(
+          id: 'o-lost',
+          branchId: 'b1',
+          status: 'CREATED',
+          fulfillment: 'PENDING_ACCEPTANCE',
+        );
+        final merchant = FakeMerchantApi(
+          meHandler: () async => MerchantMe(
+            merchantMembershipExists: true,
+            memberships: [
+              membership(branches: [branch('b1')]),
+            ],
+          ),
+        )
+          ..mutableDetail = detail
+          ..acceptThrowsNetworkAfterCommit = true;
+        final container = await _readyContainer(merchant);
+        addTearDown(container.dispose);
+
+        await container.read(orderDetailControllerProvider('o-lost').future);
+        await container
+            .read(orderDetailControllerProvider('o-lost').notifier)
+            .acceptAndStartPreparation(preparationMinutes: 20);
+        final state =
+            container.read(orderDetailControllerProvider('o-lost')).value!;
+        // Commit landed; response lost — reconcile must not leave PENDING.
+        expect(state.order.fulfillmentStatus, 'ACCEPTED');
+        expect(state.order.status, 'CONFIRMED');
+        expect(state.actionError, isNotNull);
+        // Must not claim PREPARING or re-fire accept blindly.
+        expect(
+          merchant.mutationCalls.where((c) => c.startsWith('start:')),
+          isEmpty,
+        );
+        expect(merchant.acceptCalls, 1);
+
+        merchant.acceptThrowsNetworkAfterCommit = false;
+        await container
+            .read(orderDetailControllerProvider('o-lost').notifier)
+            .startPreparation();
+        expect(
+          container
+              .read(orderDetailControllerProvider('o-lost'))
+              .value!
+              .order
+              .fulfillmentStatus,
+          'PREPARING',
+        );
+        expect(merchant.acceptCalls, 1);
+      },
+    );
+
+    test(
+      'controller recreation resumes from authoritative ACCEPTED state',
+      () async {
+        final detail = _detail(
+          id: 'o-resume',
+          branchId: 'b1',
+          status: 'CREATED',
+          fulfillment: 'PENDING_ACCEPTANCE',
+        );
+        final merchant = FakeMerchantApi(
+          meHandler: () async => MerchantMe(
+            merchantMembershipExists: true,
+            memberships: [
+              membership(branches: [branch('b1')]),
+            ],
+          ),
+        )..mutableDetail = detail;
+        final container = await _readyContainer(merchant);
+        addTearDown(container.dispose);
+
+        await container.read(orderDetailControllerProvider('o-resume').future);
+        await container
+            .read(orderDetailControllerProvider('o-resume').notifier)
+            .accept(preparationMinutes: 15);
+        expect(
+          container
+              .read(orderDetailControllerProvider('o-resume'))
+              .value!
+              .order
+              .fulfillmentStatus,
+          'ACCEPTED',
+        );
+
+        // Simulate app restart: invalidate family provider and reload.
+        container.invalidate(orderDetailControllerProvider('o-resume'));
+        final resumed =
+            await container.read(orderDetailControllerProvider('o-resume').future);
+        expect(resumed.order.fulfillmentStatus, 'ACCEPTED');
+        expect(resumed.order.preparationMinutes, 15);
+        expect(merchant.acceptCalls, 1);
+      },
+    );
+
+    test(
+      'L: cancel during start-prep keeps ACCEPTED then surfaces CANCELLED',
+      () async {
+        final detail = _detail(
+          id: 'o-cancel',
+          branchId: 'b1',
+          status: 'CREATED',
+          fulfillment: 'PENDING_ACCEPTANCE',
+        );
+        final merchant = FakeMerchantApi(
+          meHandler: () async => MerchantMe(
+            merchantMembershipExists: true,
+            memberships: [
+              membership(branches: [branch('b1')]),
+            ],
+          ),
+        )
+          ..mutableDetail = detail
+          ..startPrepThrows = true
+          ..startPrepErrorCode = 'MERCHANT_ORDER_INVALID_STATE';
+        final container = await _readyContainer(merchant);
+        addTearDown(container.dispose);
+
+        await container.read(orderDetailControllerProvider('o-cancel').future);
+        await container
+            .read(orderDetailControllerProvider('o-cancel').notifier)
+            .acceptAndStartPreparation(preparationMinutes: 10);
+        final state =
+            container.read(orderDetailControllerProvider('o-cancel')).value!;
+        // Accept committed; prep failed — stay ACCEPTED with recovery error.
+        expect(state.order.fulfillmentStatus, 'ACCEPTED');
+        expect(state.actionError, isNotNull);
+        expect(merchant.acceptCalls, 1);
+
+        // External cancel then surfaces on next fetch / recreate.
+        final accepted = state.order;
+        merchant.mutableDetail = MerchantOrderDetail(
+          id: accepted.id,
+          publicReference: accepted.publicReference,
+          status: 'CANCELLED',
+          fulfillmentStatus: 'CANCELLED',
+          merchantBranchId: accepted.merchantBranchId,
+          createdAt: accepted.createdAt,
+          confirmedAt: accepted.confirmedAt,
+          preparationMinutes: accepted.preparationMinutes,
+          originalPreparationMinutes: accepted.originalPreparationMinutes,
+          estimatedReadyAt: accepted.estimatedReadyAt,
+          originalEstimatedReadyAt: accepted.originalEstimatedReadyAt,
+          preparationEstimateVersion: accepted.preparationEstimateVersion,
+          items: accepted.items,
+          deliveryAddress: accepted.deliveryAddress,
+          statusHistory: accepted.statusHistory,
+          payment: accepted.payment,
+          financial: accepted.financial,
+        );
+        container.invalidate(orderDetailControllerProvider('o-cancel'));
+        final afterCancel = await container
+            .read(orderDetailControllerProvider('o-cancel').future);
+        expect(afterCancel.order.status, 'CANCELLED');
+        expect(merchant.acceptCalls, 1);
+      },
+    );
+
     test('foreign branch detail is not exposed', () async {
       final merchant = FakeMerchantApi(
         meHandler: () async => MerchantMe(

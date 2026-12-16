@@ -202,6 +202,8 @@ class FakeMerchantApi implements MerchantClient {
   MerchantOrderDetail? mutableDetail;
   int acceptCalls = 0;
   bool acceptThrowsNetwork = false;
+  /// Mutate then throw — models a committed write whose HTTP response is lost.
+  bool acceptThrowsNetworkAfterCommit = false;
   bool acceptThrowsConflict = false;
   bool startPrepThrows = false;
   String? startPrepErrorCode;
@@ -467,6 +469,12 @@ class FakeMerchantApi implements MerchantClient {
       deliveryAddress: current.deliveryAddress,
       statusHistory: current.statusHistory,
     );
+    if (acceptThrowsNetworkAfterCommit) {
+      throw const NetworkException(
+        'response lost',
+        code: 'NETWORK',
+      );
+    }
     return mutableDetail!;
   }
 
