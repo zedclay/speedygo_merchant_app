@@ -334,6 +334,13 @@ class _Harness {
       ),
     );
     await tester.pumpAndSettle();
+    // Ops-simplify sticky footer (prep chips) shrinks the viewport; finance
+    // lives in a lazy list and must be scrolled into build range.
+    final scrollable = find.byType(Scrollable);
+    if (scrollable.evaluate().isNotEmpty) {
+      await tester.drag(scrollable.first, const Offset(0, -800));
+      await tester.pumpAndSettle();
+    }
   }
 
   Future<void> pumpReports(WidgetTester tester) async {
