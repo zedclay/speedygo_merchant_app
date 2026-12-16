@@ -24,4 +24,14 @@ void main() {
       isA<PlatformEvidenceFilePicker>(),
     );
   });
+
+  test('fixture pickEvidenceFrom ignores source and returns same PNG', () async {
+    final picker = const AcceptanceFixtureEvidenceFilePicker();
+    final fromCamera =
+        await picker.pickEvidenceFrom(EvidenceCaptureSource.camera);
+    final fromFiles =
+        await picker.pickEvidenceFrom(EvidenceCaptureSource.files);
+    expect(fromCamera!.filename, fromFiles!.filename);
+    expect(fromCamera.bytes, fromFiles.bytes);
+  });
 }

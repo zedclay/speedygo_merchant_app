@@ -1488,9 +1488,18 @@ class AppStrings {
   static const regFileTypeUnsupported =
       'Format non accepté. Utilisez PDF, JPEG ou PNG.';
   static const regPickerUnavailable =
-      'Impossible d’ouvrir le sélecteur de fichiers. Réessayez après avoir relancé l’application.';
+      'Impossible d’ouvrir le sélecteur. Réessayez après avoir relancé l’application.';
   static const regPickDocument = 'Ajouter';
   static const regReplaceDocument = 'Remplacer';
+  static const regCaptureTitle = 'Ajouter un document';
+  static const regCaptureSubtitle =
+      'Photo nette du document, ou fichier PDF / image.';
+  static const regCaptureCamera = 'Prendre une photo';
+  static const regCaptureCameraHint = 'Utilisez l’appareil photo du téléphone';
+  static const regCaptureGallery = 'Choisir dans la galerie';
+  static const regCaptureGalleryHint = 'Image déjà enregistrée sur l’appareil';
+  static const regCaptureFiles = 'Choisir un fichier';
+  static const regCaptureFilesHint = 'PDF, JPEG ou PNG depuis Fichiers';
   static const regEstablishmentTitle = 'Détails de l’établissement';
   static const regEstablishmentBody =
       'Renseignez les informations de votre établissement.';
