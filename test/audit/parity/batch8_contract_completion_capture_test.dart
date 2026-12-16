@@ -132,6 +132,7 @@ class _BatchApi extends FakeMerchantApi {
   Future<Uint8List?> fetchBranchCoverBytes({
     required String merchantId,
     required String branchId,
+    String? variant,
   }) async => _coverFixture;
 
   @override
@@ -139,6 +140,7 @@ class _BatchApi extends FakeMerchantApi {
     required String merchantId,
     required String branchId,
     required String productId,
+    String? variant,
   }) async => _productFixture;
 }
 

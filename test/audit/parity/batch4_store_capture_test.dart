@@ -232,6 +232,7 @@ class StoreApi extends FakeMerchantApi {
   Future<Uint8List?> fetchBranchCoverBytes({
     required String merchantId,
     required String branchId,
+    String? variant,
   }) async =>
       coverBytes;
 

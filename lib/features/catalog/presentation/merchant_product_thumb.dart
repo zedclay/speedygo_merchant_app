@@ -184,9 +184,9 @@ class _MerchantProductThumbState extends ConsumerState<MerchantProductThumb> {
               cacheWidth: decodeW,
             )
           : _loading
-          ? const ColoredBox(
+          ? ColoredBox(
               color: AppColors.surfaceContainerLow,
-              child: Center(
+              child: const Center(
                 child: SizedBox(
                   width: 16,
                   height: 16,

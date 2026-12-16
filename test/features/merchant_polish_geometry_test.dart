@@ -119,6 +119,7 @@ class _GeometryApi extends FakeMerchantApi {
     required String merchantId,
     required String branchId,
     required String productId,
+    String? variant,
   }) async => null;
 }
 

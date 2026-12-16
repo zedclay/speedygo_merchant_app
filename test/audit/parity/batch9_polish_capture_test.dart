@@ -158,6 +158,7 @@ class _PolishApi extends FakeMerchantApi {
     required String merchantId,
     required String branchId,
     required String productId,
+    String? variant,
   }) async => _productFixture;
 }
 
