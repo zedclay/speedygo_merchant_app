@@ -62,6 +62,7 @@ class OrderPublicReferenceLine extends StatelessWidget {
                 const SizedBox(height: 12),
                 SelectableText(
                   reference,
+                  textDirection: TextDirection.ltr,
                   key: const Key('order-ref-full-text'),
                   style: Theme.of(ctx).textTheme.bodyMedium,
                 ),
@@ -115,6 +116,7 @@ class OrderPublicReferenceLine extends StatelessWidget {
               Flexible(
                 child: Text(
                   display,
+                  textDirection: TextDirection.ltr,
                   key: textKey,
                   maxLines: maxLines,
                   overflow: TextOverflow.ellipsis,

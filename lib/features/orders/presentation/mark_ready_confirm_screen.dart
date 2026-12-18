@@ -29,7 +29,7 @@ class MarkReadyConfirmScreen extends StatelessWidget {
     final count = order.items.fold<int>(0, (sum, i) => sum + i.quantity);
     return MerchantScaffold(
       key: const Key('order-mark-ready-confirm-screen'),
-      title: '#${order.publicReference}',
+      title: order.displayReference,
       headerDivider: true,
       actions: const [
         Padding(

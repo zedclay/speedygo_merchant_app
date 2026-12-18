@@ -45,7 +45,7 @@ class IncomingOrderAlert {
     return IncomingOrderAlert(
       orderId: detail.id,
       notificationId: notificationId,
-      publicReference: detail.publicReference,
+      publicReference: detail.displayReference,
       customerLabel: detail.customerFullName?.trim().isNotEmpty == true
           ? detail.customerFullName!.trim()
           : 'Client',

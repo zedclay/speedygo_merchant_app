@@ -414,7 +414,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
       // No valid default — request minutes (do not invent a duration).
       final chosen = await showAcceptPreparationSheet(
         context,
-        publicReference: order.publicReference,
+        publicReference: order.displayReference,
         itemCount: order.items.fold<int>(0, (sum, i) => sum + i.quantity),
         customerName: order.customerFullName,
         merchandise: MoneyFormat.dzdOrEmpty(
@@ -453,7 +453,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
       context,
       estimatedReadyAt: order.estimatedReadyAt,
       originalEstimatedReadyAt: order.originalEstimatedReadyAt,
-      publicReference: order.publicReference,
+      publicReference: order.displayReference,
       customerName: order.customerFullName,
       isLate: order.isPreparationLate,
     );
@@ -528,7 +528,7 @@ class _IdentityBlock extends StatelessWidget {
               children: [
                 Expanded(
                   child: OrderPublicReferenceLine(
-                    reference: order.publicReference,
+                    reference: order.displayReference,
                     textKey: const Key('order-detail-ref'),
                     color: AppColors.primary,
                   ),
@@ -583,7 +583,7 @@ class _IdentityBlock extends StatelessWidget {
             children: [
               Expanded(
                 child: OrderPublicReferenceLine(
-                  reference: order.publicReference,
+                  reference: order.displayReference,
                   textKey: const Key('order-detail-ref'),
                   color: AppColors.onPrimaryContainer,
                 ),
@@ -775,7 +775,7 @@ class _CancelledSummaryCard extends StatelessWidget {
                       ),
                     ),
                     OrderPublicReferenceLine(
-                      reference: order.publicReference,
+                      reference: order.displayReference,
                       textKey: const Key('order-detail-ref'),
                     ),
                   ],
@@ -897,7 +897,7 @@ class _CompletedStatusCard extends StatelessWidget {
             ),
             Flexible(
               child: OrderPublicReferenceLine(
-                reference: order.publicReference,
+                reference: order.displayReference,
                 textKey: const Key('order-detail-ref'),
               ),
             ),
@@ -1229,7 +1229,7 @@ class _ReadySummaryCard extends StatelessWidget {
                   ),
                 ),
                 OrderPublicReferenceLine(
-                  reference: order.publicReference,
+                  reference: order.displayReference,
                   textKey: const Key('order-detail-ref'),
                 ),
                 Text(

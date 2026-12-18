@@ -576,7 +576,7 @@ class _OrderCardHeader extends StatelessWidget {
     );
     final payment = orderPaymentLabel(order.payment.method);
     final reference = OrderPublicReferenceLine(
-      reference: order.publicReference,
+      reference: order.displayReference,
       textKey: Key('order-card-ref-${order.id}'),
       emphasized: true,
     );
@@ -941,7 +941,7 @@ class _HistoryOrderCard extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 OrderPublicReferenceLine(
-                                  reference: order.publicReference,
+                                  reference: order.displayReference,
                                   textKey: Key('order-card-ref-${order.id}'),
                                   emphasized: !cancelled,
                                 ),
