@@ -478,7 +478,7 @@ class AppStrings {
   static const orderHandoffUnsupported =
       'La confirmation de remise sécurisée n’est pas disponible pour le commerçant dans cette version.';
   static const orderHistoryTitle = 'Historique de la commande';
-  static const orderReferenceLabel = 'Référence';
+  static const orderReferenceLabel = 'Référence commande';
   static const orderCustomerLabel = 'Client';
   static const orderSummaryTitle = 'Résumé de la commande';
   static const deliverySearching = 'Recherche de livreur';

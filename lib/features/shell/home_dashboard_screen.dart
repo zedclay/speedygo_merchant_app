@@ -728,7 +728,7 @@ class _HomeActiveOrderCard extends StatelessWidget {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         OrderPublicReferenceLine(
-                          reference: order.publicReference,
+                          reference: order.displayReference,
                           textKey: Key('home-order-ref-${order.id}'),
                         ),
                         StatusBadge(

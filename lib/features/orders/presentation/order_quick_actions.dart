@@ -150,7 +150,7 @@ class _IncomingOrderQuickActionsState
     final drafts = ref.read(orderQuickDraftsProvider);
     final minutes = await showAcceptPreparationSheet(
       context,
-      publicReference: detail.publicReference,
+      publicReference: detail.displayReference,
       itemCount: detail.items.fold<int>(0, (sum, i) => sum + i.quantity),
       customerName: detail.customerFullName,
       merchandise: _nonEmpty(

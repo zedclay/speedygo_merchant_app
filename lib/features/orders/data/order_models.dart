@@ -320,6 +320,7 @@ class MerchantOrderSummary {
   const MerchantOrderSummary({
     required this.id,
     required this.publicReference,
+    this.orderReference,
     required this.status,
     required this.fulfillmentStatus,
     required this.merchantBranchId,
@@ -339,6 +340,13 @@ class MerchantOrderSummary {
 
   final String id;
   final String publicReference;
+
+  /// Short `SG-000123` reference; null when an older backend omits it.
+  final String? orderReference;
+
+  /// Reference shown to people. Ids stay the key for every API action.
+  String get displayReference =>
+      orderReference ?? publicReference;
   final String status;
   final String fulfillmentStatus;
   final String merchantBranchId;
@@ -362,6 +370,7 @@ class MerchantOrderSummary {
     return MerchantOrderSummary(
       id: json['id']?.toString() ?? '',
       publicReference: json['publicReference']?.toString() ?? '',
+      orderReference: _optReference(json),
       status: json['status']?.toString() ?? '',
       fulfillmentStatus: json['fulfillmentStatus']?.toString() ?? '',
       merchantBranchId: json['merchantBranchId']?.toString() ?? '',
@@ -396,6 +405,7 @@ class MerchantOrderDetail extends MerchantOrderSummary {
   const MerchantOrderDetail({
     required super.id,
     required super.publicReference,
+    super.orderReference,
     required super.status,
     required super.fulfillmentStatus,
     required super.merchantBranchId,
@@ -435,6 +445,7 @@ class MerchantOrderDetail extends MerchantOrderSummary {
     return MerchantOrderDetail(
       id: json['id']?.toString() ?? '',
       publicReference: json['publicReference']?.toString() ?? '',
+      orderReference: _optReference(json),
       status: json['status']?.toString() ?? '',
       fulfillmentStatus: json['fulfillmentStatus']?.toString() ?? '',
       merchantBranchId: json['merchantBranchId']?.toString() ?? '',
@@ -653,6 +664,7 @@ class MerchantDeliverySummary {
     required this.id,
     required this.orderId,
     required this.publicReference,
+    this.orderReference,
     required this.status,
     required this.orderStatus,
     required this.fulfillmentStatus,
@@ -668,6 +680,13 @@ class MerchantDeliverySummary {
   final String id;
   final String orderId;
   final String publicReference;
+
+  /// Short `SG-000123` reference; null when an older backend omits it.
+  final String? orderReference;
+
+  /// Reference shown to people. Ids stay the key for every API action.
+  String get displayReference =>
+      orderReference ?? publicReference;
   final String status;
   final String orderStatus;
   final String fulfillmentStatus;
@@ -685,6 +704,7 @@ class MerchantDeliverySummary {
       id: json['id']?.toString() ?? '',
       orderId: json['orderId']?.toString() ?? '',
       publicReference: json['publicReference']?.toString() ?? '',
+      orderReference: _optReference(json),
       status: json['status']?.toString() ?? '',
       orderStatus: json['orderStatus']?.toString() ?? '',
       fulfillmentStatus: json['fulfillmentStatus']?.toString() ?? '',
@@ -844,4 +864,9 @@ List<MerchantOrderAction> merchantActionsFor({
     return const [MerchantOrderAction.markReady];
   }
   return const [];
+}
+
+String? _optReference(Map<String, dynamic> json) {
+  final value = json['orderReference']?.toString().trim();
+  return value == null || value.isEmpty ? null : value;
 }
